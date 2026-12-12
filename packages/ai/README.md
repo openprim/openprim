@@ -148,8 +148,12 @@ and `rate_limit` only when `retryAfterMs` is at most `maxRetryAfterMs` (5 s by d
 prepaid credits included), a refused key, denied access, a missing model, a blocked or unusable reply or a bad request, and
 never an error that is not an `AIError`. The waits back off exponentially with equal jitter (`baseDelayMs` 500, doubling,
 at most `maxDelayMs` 4 000; the provider's own wait when it gave one), all inside one `budgetMs`; each try gets the time
-left (as `deadlineMs` too when the adapter supports deadlines, so the request is aborted), and no wait or try starts that
-the budget cannot fit. The last failure is thrown as it was.
+left (as `deadlineMs` too when the adapter supports deadlines, so the request is aborted). Immediately before every try,
+the first included, the cancel (`signal`; `withRetry` uses the request's) and the time left are checked: a cancelled caller
+gets `GenerationControlError('canceled')`, and with less than `minAttemptMs` (1 000) left no try starts, so a zero budget
+makes no call (`GenerationControlError('deadline_exceeded')`, or the last failure after a try). A wait starts only when a try
+still fits after it, the cancel ends it at once, and a wait that runs long is caught by the check after it. The last
+failure is thrown as it was.
 The strict match `listModels({ output: 'text', systemInstruction: 'yes' })` returns only models known to
 output text and take a system message, never an unknown one; with no options the list is unchanged.
 `metadata.billingUsage` preserves bounded allowlisted provider token counts for

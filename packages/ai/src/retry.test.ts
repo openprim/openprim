@@ -100,7 +100,7 @@ describe('callWithRetry', () => {
 
   it('stops after the tries and throws the last failure as it was', async () => {
     const clock = fakeClock()
-    const last = busy({ providerMessage: 'This model is currently experiencing high demand.' })
+    const last = busy({ httpStatus: 500 })
     const attempt = vi.fn().mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy()).mockRejectedValueOnce(last)
     await expect(callWithRetry(attempt, policyOf(clock))).rejects.toBe(last)
     expect(attempt).toHaveBeenCalledTimes(3)
@@ -154,9 +154,105 @@ describe('callWithRetry', () => {
   it('calls onRetry with the reason and the wait, never the provider text', async () => {
     const clock = fakeClock()
     const seen: unknown[] = []
-    const attempt = vi.fn().mockRejectedValueOnce(busy({ providerMessage: 'secret-ish words' })).mockResolvedValueOnce(1)
+    const attempt = vi.fn().mockRejectedValueOnce(busy()).mockResolvedValueOnce(1)
     await callWithRetry(attempt, policyOf(clock, { onRetry: info => seen.push(info) }))
     expect(seen).toEqual([{ attempt: 1, reason: 'unavailable', delayMs: 375 }])
+  })
+})
+
+describe('callWithRetry: no try the budget or the caller has ended', () => {
+  // Before every try, the first included: not cancelled, and at least minAttemptMs of the budget left. The wait between tries
+  // is cancellable and never longer than what is left; after it, both are checked again before the next try.
+  const controlCode = (error: unknown) => (error instanceof GenerationControlError ? error.code : error)
+
+  it('a zero budget makes no call', async () => {
+    const clock = fakeClock()
+    const attempt = vi.fn().mockResolvedValue('never')
+    const failure = await callWithRetry(attempt, policyOf(clock, { budgetMs: 0 })).catch((error: unknown) => error)
+    expect(controlCode(failure)).toBe('deadline_exceeded')
+    expect(attempt).not.toHaveBeenCalled()
+  })
+
+  it('a budget shorter than a try makes no call', async () => {
+    const clock = fakeClock()
+    const attempt = vi.fn().mockResolvedValue('never')
+    const failure = await callWithRetry(attempt, policyOf(clock, { budgetMs: 999, minAttemptMs: 1_000 })).catch((error: unknown) => error)
+    expect(controlCode(failure)).toBe('deadline_exceeded')
+    expect(attempt).not.toHaveBeenCalled()
+  })
+
+  it('a caller that has already cancelled makes no call', async () => {
+    const clock = fakeClock()
+    const controller = new AbortController()
+    controller.abort()
+    const attempt = vi.fn().mockResolvedValue('never')
+    const failure = await callWithRetry(attempt, policyOf(clock, { signal: controller.signal })).catch((error: unknown) => error)
+    expect(controlCode(failure)).toBe('canceled')
+    expect(attempt).not.toHaveBeenCalled()
+  })
+
+  it('a wait that runs past the budget makes no further call, and the last failure is thrown', async () => {
+    const clock = fakeClock()
+    const first = busy()
+    const attempt = vi.fn().mockRejectedValueOnce(first).mockResolvedValue('too late')
+    // The wait asked is 375 ms, but the host's timer fires 30 s later (a suspended isolate, a busy event loop).
+    const overrun = async (ms: number) => { clock.waits.push(ms); clock.advance(ms + 30_000) }
+    await expect(callWithRetry(attempt, policyOf(clock, { budgetMs: 20_000, sleep: overrun }))).rejects.toBe(first)
+    expect(attempt).toHaveBeenCalledTimes(1)
+    expect(clock.waits).toEqual([375])
+  })
+
+  it('a wait that leaves less than a try makes no further call', async () => {
+    const clock = fakeClock()
+    const first = busy()
+    const attempt = vi.fn().mockRejectedValueOnce(first).mockResolvedValue('too late')
+    // 5 000 ms: the wait of 375 ms fits, but it takes 4 500, leaving 500, less than the 1 000 a try needs.
+    const slow = async (ms: number) => { clock.waits.push(ms); clock.advance(4_500) }
+    await expect(callWithRetry(attempt, policyOf(clock, { budgetMs: 5_000, sleep: slow }))).rejects.toBe(first)
+    expect(attempt).toHaveBeenCalledTimes(1)
+  })
+
+  it('a cancel during the wait stops at once, with no further call', async () => {
+    const clock = fakeClock()
+    const controller = new AbortController()
+    const attempt = vi.fn().mockRejectedValueOnce(busy()).mockResolvedValue('never')
+    // A wait that never ends by itself and ignores the signal: the cancel alone must end the call.
+    const forever = (ms: number) => { clock.waits.push(ms); queueMicrotask(() => controller.abort()); return new Promise<void>(() => {}) }
+    const failure = await callWithRetry(attempt, policyOf(clock, { signal: controller.signal, sleep: forever })).catch((error: unknown) => error)
+    expect(controlCode(failure)).toBe('canceled')
+    expect(attempt).toHaveBeenCalledTimes(1)
+  })
+
+  it('the wait is given the signal, and the default wait clears its timer on a cancel', async () => {
+    const clock = fakeClock()
+    const controller = new AbortController()
+    const given: unknown[] = []
+    const attempt = vi.fn().mockRejectedValueOnce(busy()).mockResolvedValueOnce('ok')
+    await callWithRetry(attempt, policyOf(clock, { signal: controller.signal, sleep: async (ms, signal) => { given.push(signal); clock.advance(ms) } }))
+    expect(given).toEqual([controller.signal])
+
+    vi.useFakeTimers()
+    try {
+      const cancel = new AbortController()
+      const pending = callWithRetry(vi.fn().mockRejectedValueOnce(busy()).mockResolvedValue('never'), { budgetMs: 20_000, random: () => 0.5, signal: cancel.signal })
+      const settled = pending.catch((error: unknown) => error)
+      await vi.advanceTimersByTimeAsync(100)
+      cancel.abort()
+      expect(controlCode(await settled)).toBe('canceled')
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a cancel after a passing failure starts no wait and no call', async () => {
+    const clock = fakeClock()
+    const controller = new AbortController()
+    const attempt = vi.fn(async () => { controller.abort(); throw busy() })
+    const failure = await callWithRetry(attempt, policyOf(clock, { signal: controller.signal })).catch((error: unknown) => error)
+    expect(controlCode(failure)).toBe('canceled')
+    expect(attempt).toHaveBeenCalledTimes(1)
+    expect(clock.waits).toEqual([])
   })
 })
 
@@ -197,6 +293,31 @@ describe('withRetry', () => {
     await expect(wrapped.callWithMetadata!(request)).resolves.toBe(meta)
     expect(callWithMetadata).toHaveBeenCalledTimes(2)
     expect(wrapped).toMatchObject({ provider: 'p', supportsJsonOutput: true })
+  })
+
+  it("a request already cancelled makes no call, and a cancel during the wait stops the tries", async () => {
+    const clock = fakeClock()
+    const call = vi.fn().mockRejectedValue(busy())
+    const adapter: AIAdapter = { provider: 'p', call, supportsCancellation: true }
+    const cancelled = new AbortController()
+    cancelled.abort()
+    const first = await withRetry(adapter, policyOf(clock)).call({ ...request, signal: cancelled.signal }).catch((error: unknown) => error)
+    expect(first).toBeInstanceOf(GenerationControlError)
+    expect(call).not.toHaveBeenCalled()
+
+    const controller = new AbortController()
+    const forever = () => { queueMicrotask(() => controller.abort()); return new Promise<void>(() => {}) }
+    const second = await withRetry(adapter, policyOf(clock, { sleep: forever })).call({ ...request, signal: controller.signal }).catch((error: unknown) => error)
+    expect((second as GenerationControlError).code).toBe('canceled')
+    expect(call).toHaveBeenCalledTimes(1)
+  })
+
+  it('a zero budget makes no provider call', async () => {
+    const clock = fakeClock()
+    const call = vi.fn().mockResolvedValue(answer)
+    const failure = await withRetry({ provider: 'p', call }, policyOf(clock, { budgetMs: 0 })).call(request).catch((error: unknown) => error)
+    expect((failure as GenerationControlError).code).toBe('deadline_exceeded')
+    expect(call).not.toHaveBeenCalled()
   })
 
   it('a try that outlives the time left is a timeout, and no try starts after the budget', async () => {

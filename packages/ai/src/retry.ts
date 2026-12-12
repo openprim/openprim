@@ -22,13 +22,21 @@ export type RetryPolicy = {
   maxDelayMs?: number
   /** The longest wait the provider may ask for (`retryAfterMs`) that is still honoured (ms, default 5 000); a longer one is final. */
   maxRetryAfterMs?: number
-  /** A try is not started with less time than this left (ms, default 1 000). */
+  /**
+   * A try is not started with less time than this left (ms, default 1 000), the first try included: a budget shorter than this
+   * makes no call at all.
+   */
   minAttemptMs?: number
+  /**
+   * The caller's cancel. Checked before every try, the first included; a cancel during the wait between tries ends it at once.
+   * Either way no further try starts and GenerationControlError('canceled') is thrown. withRetry uses the request's `signal`.
+   */
+  signal?: AbortSignal
   /** Called before each wait (no provider text: the reason and the wait). */
   onRetry?: (info: { attempt: number; reason: ProviderFailureReason; delayMs: number }) => void
-  /** For tests: the clock, the wait and the jitter's random source. */
+  /** For tests: the clock, the wait (given the cancel signal; it may ignore it, the cancel still ends the wait) and the jitter's random source. */
   now?: () => number
-  sleep?: (ms: number) => Promise<void>
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   random?: () => number
 }
 
@@ -70,13 +78,34 @@ export function parseRetryAfter(raw: string | null | undefined, now: number = Da
   return Number.isFinite(delay) && delay >= 0 && delay <= 2_147_483_647 ? Math.ceil(delay) : undefined
 }
 
-const defaultSleep = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms) })
+/** A wait of `ms` that ends early, clearing its timer, when `signal` aborts (the caller then rejects; see waitFor). */
+const defaultSleep = (ms: number, signal?: AbortSignal) => new Promise<void>(resolve => {
+  const stop = () => { clearTimeout(timer); resolve() }
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve() }, ms)
+  signal?.addEventListener('abort', stop, { once: true })
+})
+
+/** The wait between tries: rejects with GenerationControlError('canceled') as soon as `signal` aborts, whatever `sleep` does. */
+function waitFor(sleep: (ms: number, signal?: AbortSignal) => Promise<void>, ms: number, signal: AbortSignal | undefined): Promise<void> {
+  if (signal === undefined) return sleep(ms)
+  if (signal.aborted) return Promise.reject(new GenerationControlError('canceled'))
+  return new Promise<void>((resolve, reject) => {
+    const cancel = () => reject(new GenerationControlError('canceled'))
+    signal.addEventListener('abort', cancel, { once: true })
+    sleep(ms, signal).then(resolve, reject).finally(() => signal.removeEventListener('abort', cancel))
+  })
+}
 
 /**
  * Runs `attempt` until it succeeds, fails for a reason that is not passing (isTransientFailure), or the tries or the budget
  * run out; then throws the last failure as it was. `attempt` gets the time it may take (what is left of the budget) and must
  * keep to it. The wait before try n+1 is the provider's `retryAfterMs` when it gave one, else `baseDelayMs`·2^(n-1) capped
- * at `maxDelayMs`, with equal jitter (half fixed, half random). No wait or try starts that the budget can't fit.
+ * at `maxDelayMs`, with equal jitter (half fixed, half random).
+ *
+ * Immediately before every try, the first included, the cancel (`signal`) and the clock are checked: a cancelled caller gets
+ * GenerationControlError('canceled'), and with less than `minAttemptMs` left no try starts (a zero budget makes no call): the
+ * last failure is thrown, or GenerationControlError('deadline_exceeded') when there was none. A wait starts only when a try
+ * still fits after it, and the cancel ends it at once; a wait that runs longer than asked is caught by the check after it.
  */
 export async function callWithRetry<T>(attempt: (timeoutMs: number, index: number) => Promise<T>, policy: RetryPolicy): Promise<T> {
   const now = policy.now ?? Date.now
@@ -86,19 +115,30 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
   const base = policy.baseDelayMs ?? 500
   const maxDelay = policy.maxDelayMs ?? 4_000
   const maxRetryAfter = policy.maxRetryAfterMs ?? 5_000
-  const minAttempt = policy.minAttemptMs ?? 1_000
-  const end = now() + policy.budgetMs
+  const minAttempt = Math.max(1, policy.minAttemptMs ?? 1_000)
+  const signal = policy.signal
+  const end = now() + (Number.isFinite(policy.budgetMs) ? Math.max(0, policy.budgetMs) : 0)
+  let failed: { error: unknown } | undefined
   for (let index = 0; ; index++) {
+    // Immediately before every try: the caller still waits, and a try still fits in what is left.
+    if (signal?.aborted) throw new GenerationControlError('canceled')
+    const left = end - now()
+    if (left < minAttempt) {
+      if (failed !== undefined) throw failed.error
+      throw new GenerationControlError('deadline_exceeded')
+    }
     try {
-      return await attempt(Math.max(1, end - now()), index)
+      return await attempt(left, index)
     } catch (error) {
       if (index + 1 >= attempts || !isTransientFailure(error, maxRetryAfter)) throw error
+      if (signal?.aborted) throw new GenerationControlError('canceled')
       const asked = (error as AIError).failure?.retryAfterMs
       const backoff = Math.min(maxDelay, base * 2 ** index)
       const delayMs = Math.ceil(asked ?? backoff / 2 + random() * (backoff / 2))
       if (end - now() - delayMs < minAttempt) throw error
       policy.onRetry?.({ attempt: index + 1, reason: failureReasonOf(error)!, delayMs })
-      await sleep(delayMs)
+      failed = { error }
+      await waitFor(sleep, delayMs, signal)
     }
   }
 }
@@ -106,7 +146,8 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
 /**
  * The adapter with its `call` (and `callWithMetadata`) retried by callWithRetry, each call with a budget of its own. Each try
  * is the inner adapter's call (a host's meter around it counts every try), limited to the time left: by `deadlineMs` when the
- * adapter supports deadlines (the provider request is then aborted), and by withTimeout in any case.
+ * adapter supports deadlines (the provider request is then aborted), and by withTimeout in any case. The request's `signal`
+ * (with the policy's) is the cancel callWithRetry checks before every try and that ends the wait between tries.
  */
 export function withRetry(adapter: AIAdapter, policy: RetryPolicy): AIAdapter {
   const now = policy.now ?? Date.now
@@ -115,12 +156,17 @@ export function withRetry(adapter: AIAdapter, policy: RetryPolicy): AIAdapter {
     const deadlineMs = now() + timeoutMs
     return { ...req, deadlineMs: req.deadlineMs === undefined ? deadlineMs : Math.min(req.deadlineMs, deadlineMs) }
   }
+  // The request's cancel and the policy's own, either one ends the tries.
+  const policyFor = (req: AIRequest): RetryPolicy => {
+    const signals = [policy.signal, req.signal].filter((signal): signal is AbortSignal => signal !== undefined)
+    return signals.length === 0 ? policy : { ...policy, signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals) }
+  }
   const callWithMetadata = adapter.callWithMetadata
   return {
     ...adapter,
-    call: req => callWithRetry(timeoutMs => withTimeout(adapter.call(limited(req, timeoutMs)), timeoutMs), policy),
+    call: req => callWithRetry(timeoutMs => withTimeout(adapter.call(limited(req, timeoutMs)), timeoutMs), policyFor(req)),
     ...(callWithMetadata === undefined
       ? {}
-      : { callWithMetadata: (req: AIRequest) => callWithRetry(timeoutMs => withTimeout(callWithMetadata.call(adapter, limited(req, timeoutMs)), timeoutMs), policy) }),
+      : { callWithMetadata: (req: AIRequest) => callWithRetry(timeoutMs => withTimeout(callWithMetadata.call(adapter, limited(req, timeoutMs)), timeoutMs), policyFor(req)) }),
   }
 }
