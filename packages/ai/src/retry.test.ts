@@ -383,6 +383,16 @@ describe('withRetry', () => {
     expect(clock.waits).toEqual([375])
   })
 
+  it("each try's deadline is the operation's end exactly (the policy's deadline here), however the clock moves between reads", async () => {
+    let at = 1_000_000
+    const ticking = () => (at += 7)
+    const call = vi.fn(async (_req: AIRequest) => { at += 1_000; throw busy() })
+    const deadlineMs = 1_000_000 + 3_000
+    await expect(withRetry({ provider: 'p', call, supportsDeadline: true }, { budgetMs: 20_000, deadlineMs, now: ticking, sleep: async ms => void (at += ms), random: () => 0.5 }).call(request)).rejects.toThrow('busy')
+    expect(call.mock.calls.length).toBeGreaterThan(0)
+    expect(call.mock.calls.map(([req]) => (req as AIRequest).deadlineMs)).toEqual(call.mock.calls.map(() => deadlineMs))
+  })
+
   it("an adapter without deadlines: withRetry keeps the request's deadline itself and never hands it on", async () => {
     const clock = fakeClock()
     const call = vi.fn(async (_req: AIRequest) => { clock.advance(1_000); throw busy() })

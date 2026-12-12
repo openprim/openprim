@@ -104,8 +104,8 @@ function waitFor(sleep: (ms: number, signal?: AbortSignal) => Promise<void>, ms:
 
 /**
  * Runs `attempt` until it succeeds, fails for a reason that is not passing (isTransientFailure), or the tries or the budget
- * run out; then throws the last failure as it was. `attempt` gets the time it may take (what is left of the budget) and must
- * keep to it. The wait before try n+1 is the provider's `retryAfterMs` when it gave one, else `baseDelayMs`·2^(n-1) capped
+ * run out; then throws the last failure as it was. `attempt` gets the time it may take (what is left of the budget and the
+ * deadline), its index, and the absolute moment that time ends (`endMs`, on the policy's clock), and must keep to it. The wait before try n+1 is the provider's `retryAfterMs` when it gave one, else `baseDelayMs`·2^(n-1) capped
  * at `maxDelayMs`, with equal jitter (half fixed, half random).
  *
  * Immediately before every try, the first included, the cancel (`signal`) and the clock are checked: a cancelled caller gets
@@ -113,7 +113,7 @@ function waitFor(sleep: (ms: number, signal?: AbortSignal) => Promise<void>, ms:
  * last failure is thrown, or GenerationControlError('deadline_exceeded') when there was none. A wait starts only when a try
  * still fits after it, and the cancel ends it at once; a wait that runs longer than asked is caught by the check after it.
  */
-export async function callWithRetry<T>(attempt: (timeoutMs: number, index: number) => Promise<T>, policy: RetryPolicy): Promise<T> {
+export async function callWithRetry<T>(attempt: (timeoutMs: number, index: number, endMs: number) => Promise<T>, policy: RetryPolicy): Promise<T> {
   const now = policy.now ?? Date.now
   const sleep = policy.sleep ?? defaultSleep
   const random = policy.random ?? Math.random
@@ -136,7 +136,7 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
       throw new GenerationControlError('deadline_exceeded')
     }
     try {
-      return await attempt(left, index)
+      return await attempt(left, index, end)
     } catch (error) {
       if (index + 1 >= attempts || !isTransientFailure(error, maxRetryAfter)) throw error
       if (signal?.aborted) throw new GenerationControlError('canceled')
@@ -161,17 +161,15 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
  * without them never sees deadlineMs, the loop and withTimeout keep it.
  */
 export function withRetry(adapter: AIAdapter, policy: RetryPolicy): AIAdapter {
-  const now = policy.now ?? Date.now
   // Each try's request: for an adapter with deadlines, the time left (which ends by the request's deadline) as its deadlineMs;
   // for one without, no deadlineMs at all (withRetry keeps it: the loop's end and withTimeout).
-  const limited = (req: AIRequest, timeoutMs: number): AIRequest => {
+  const limited = (req: AIRequest, endMs: number): AIRequest => {
     if (adapter.supportsDeadline !== true) {
       if (req.deadlineMs === undefined) return req
       const { deadlineMs: _kept, ...rest } = req
       return rest
     }
-    const deadlineMs = now() + timeoutMs
-    return { ...req, deadlineMs: req.deadlineMs === undefined ? deadlineMs : Math.min(req.deadlineMs, deadlineMs) }
+    return { ...req, deadlineMs: req.deadlineMs === undefined ? endMs : Math.min(req.deadlineMs, endMs) }
   }
   // The request's cancel and the policy's own, either one ends the tries; the request's deadline and the policy's, the earlier
   // one with the budget bounds the whole operation.
@@ -190,7 +188,7 @@ export function withRetry(adapter: AIAdapter, policy: RetryPolicy): AIAdapter {
   const run = <T>(req: AIRequest, once: (req: AIRequest) => Promise<T>): Promise<T> => {
     let bounded: RetryPolicy
     try { bounded = policyFor(req) } catch (error) { return Promise.reject(error) }
-    return callWithRetry(timeoutMs => withTimeout(once(limited(req, timeoutMs)), timeoutMs), bounded)
+    return callWithRetry((timeoutMs, _index, endMs) => withTimeout(once(limited(req, endMs)), timeoutMs), bounded)
   }
   const callWithMetadata = adapter.callWithMetadata
   return {
