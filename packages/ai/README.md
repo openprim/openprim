@@ -118,7 +118,12 @@ no Google SDK is required. It sends the key in a header to the fixed Google orig
 `@openprim/util/outbound-fetch` (`redirect: 'manual'`, which Cloudflare Workers accept where they
 refuse `'error'`), refuses any redirect answer with `FatalError` without following it, and performs one
 request without retry/fallback. An HTTP 400 naming an invalid key (reason `API_KEY_INVALID` or the
-message "API key not valid") is an `AuthError`. The adapter is also tested inside workerd. Response bodies
+message "API key not valid") is an `AuthError`. Every error carries `failure` (`ProviderFailure`): why it failed (`key_invalid`,
+`permission_denied`, `billing`, `quota`, `rate_limit`, `model_not_found`, `blocked`, `invalid_response` and more), the HTTP status,
+Google's status word and `ErrorInfo` reason, each from a closed list (`PROVIDER_STATUSES`, `PROVIDER_DETAIL_REASONS`, else
+`OTHER`), never Google's message, which can repeat the prompt, and never the key (`providerFailureOf`); the
+class still follows the HTTP status. The rules are in `docs/specs/2026-12-11-ai-provider-failure-reasons.md`. The text call
+`call` rejects a reply with no text that the safety filters blocked (`GenerationResponseError`, `blocked`). The adapter is also tested inside workerd. Response bodies
 are bounded at 16 MiB. The HTTP conformance fixture exercises the actual default
 transport with fake network, including cancellation during mapping/body reads,
 deadline expiry, response overflow, error sanitization and option mapping.
@@ -134,6 +139,24 @@ Each model carries `output` (`'text' | 'image' | 'audio' | 'other' | 'unknown'`)
 `systemInstruction` (`'yes' | 'no' | 'unknown'`), set best effort by `classifyGoogleModel` from rules on
 its id, display name and description (TTS, image, live audio, robotics, computer-use and decision models
 are not text; Gemma refuses a system instruction; a model with no evidence is unknown on both counts).
+
+The adapters never retry. A Google failure's `retryAfterMs` is the wait Google asked for (its `RetryInfo` `retryDelay`,
+else a `Retry-After` header). A host that wants another try before it reports a failure wraps the adapter with
+`withRetry(adapter, { budgetMs })`, or runs its own call through `callWithRetry`. Only a passing failure is tried again, by
+its `failure.reason` (`failureReasonOf`, `isTransientFailure`): `unavailable`, `network` and `timeout` always, `quota`
+and `rate_limit` only when `retryAfterMs` is at most `maxRetryAfterMs` (5 s by default); never billing (a 429 that names
+prepaid credits included), a refused key, denied access, a missing model, a blocked or unusable reply or a bad request, and
+never an error that is not an `AIError`. The waits back off exponentially with equal jitter (`baseDelayMs` 500, doubling,
+at most `maxDelayMs` 4 000; the provider's own wait when it gave one), all inside one `budgetMs`; each try gets the time
+left (as `deadlineMs` too when the adapter supports deadlines, so the request is aborted). Immediately before every try,
+the first included, the cancel (`signal`; `withRetry` uses the request's) and the time left are checked: a cancelled caller
+gets `GenerationControlError('canceled')`, and with less than `minAttemptMs` (1 000) left no try starts, so a zero budget
+makes no call (`GenerationControlError('deadline_exceeded')`, or the last failure after a try). A wait starts only when a try
+still fits after it, the cancel ends it at once, and a wait that runs long is caught by the check after it. The caller's
+deadline (`RetryPolicy.deadlineMs`, or the request's `deadlineMs` through `withRetry`) bounds the whole operation with the
+budget, the earlier of the two: no try starts after it, no wait runs past it, and every try's own time ends by it. A
+`withRetry` adapter takes a deadline whatever the inner adapter does (an inner one without deadlines never sees it). The
+last failure is thrown as it was.
 The strict match `listModels({ output: 'text', systemInstruction: 'yes' })` returns only models known to
 output text and take a system message, never an unknown one; with no options the list is unchanged.
 `metadata.billingUsage` preserves bounded allowlisted provider token counts for
