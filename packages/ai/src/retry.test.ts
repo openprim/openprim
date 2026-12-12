@@ -256,6 +256,64 @@ describe('callWithRetry: no try the budget or the caller has ended', () => {
   })
 })
 
+describe("callWithRetry: the caller's deadline bounds the whole operation", () => {
+  // deadlineMs (on the policy's clock): the earlier of it and the budget's end is when the tries must be over. No try starts after
+  // it, no wait runs past it, and each try's own time ends by it.
+  const controlCode = (error: unknown) => (error instanceof GenerationControlError ? error.code : error)
+
+  it('a deadline earlier than the budget: each try gets only the time to the deadline, and none starts after it', async () => {
+    const clock = fakeClock()
+    const deadline = clock.now() + 3_000
+    const tries: { at: number; timeoutMs: number }[] = []
+    const attempt = vi.fn(async (timeoutMs: number) => {
+      tries.push({ at: clock.now(), timeoutMs })
+      clock.advance(1_000)
+      throw busy()
+    })
+    await expect(callWithRetry(attempt, policyOf(clock, { budgetMs: 20_000, deadlineMs: deadline }))).rejects.toThrow('busy')
+    // 3 000 to the deadline; after 1 000 and a wait of 375, 1 625 are left; after 1 000 more and a wait of 750 too little is left.
+    expect(tries).toEqual([{ at: deadline - 3_000, timeoutMs: 3_000 }, { at: deadline - 1_625, timeoutMs: 1_625 }])
+    for (const each of tries) expect(each.at + each.timeoutMs).toBeLessThanOrEqual(deadline)
+    expect(clock.waits).toEqual([375])
+  })
+
+  it('no wait that would end past the deadline is started', async () => {
+    const clock = fakeClock()
+    const first = new QuotaExhaustedError('x', 'p', undefined, { reason: 'quota', httpStatus: 429, retryAfterMs: 1_000 })
+    const attempt = vi.fn().mockRejectedValueOnce(first).mockResolvedValue('too late')
+    // The budget fits the wait of 1 000 and a try; the deadline 1 500 away does not (1 000 + the 1 000 a try needs).
+    await expect(callWithRetry(attempt, policyOf(clock, { budgetMs: 20_000, deadlineMs: clock.now() + 1_500 }))).rejects.toBe(first)
+    expect(attempt).toHaveBeenCalledTimes(1)
+    expect(clock.waits).toEqual([])
+  })
+
+  it('a wait that overruns the deadline makes no further call', async () => {
+    const clock = fakeClock()
+    const first = busy()
+    const attempt = vi.fn().mockRejectedValueOnce(first).mockResolvedValue('too late')
+    const overrun = async (ms: number) => { clock.waits.push(ms); clock.advance(ms + 4_000) }
+    await expect(callWithRetry(attempt, policyOf(clock, { budgetMs: 20_000, deadlineMs: clock.now() + 5_000, sleep: overrun }))).rejects.toBe(first)
+    expect(attempt).toHaveBeenCalledTimes(1)
+  })
+
+  it('a deadline already passed, or too close for a try, makes no call', async () => {
+    for (const ahead of [-1, 0, 999]) {
+      const clock = fakeClock()
+      const attempt = vi.fn().mockResolvedValue('never')
+      const failure = await callWithRetry(attempt, policyOf(clock, { deadlineMs: clock.now() + ahead })).catch((error: unknown) => error)
+      expect(controlCode(failure)).toBe('deadline_exceeded')
+      expect(attempt).not.toHaveBeenCalled()
+    }
+  })
+
+  it('a deadline later than the budget changes nothing: the budget ends the tries', async () => {
+    const clock = fakeClock()
+    const given: number[] = []
+    await expect(callWithRetry(async (timeoutMs) => { given.push(timeoutMs); throw busy() }, policyOf(clock, { budgetMs: 4_000, deadlineMs: clock.now() + 60_000 }))).rejects.toThrow('busy')
+    expect(given[0]).toBe(4_000)
+  })
+})
+
 describe('withRetry', () => {
   const request: AIRequest = { model: 'm', messages: [{ role: 'user', content: 'hi' }] }
   const answer = { content: 'ok', model: 'm', provider: 'p', usage: { promptTokens: 1, completionTokens: 1 } }
@@ -310,6 +368,45 @@ describe('withRetry', () => {
     const second = await withRetry(adapter, policyOf(clock, { sleep: forever })).call({ ...request, signal: controller.signal }).catch((error: unknown) => error)
     expect((second as GenerationControlError).code).toBe('canceled')
     expect(call).toHaveBeenCalledTimes(1)
+  })
+
+  it("the request's deadline, earlier than the budget, bounds the tries and their waits", async () => {
+    const clock = fakeClock()
+    const starts: number[] = []
+    const call = vi.fn(async (_req: AIRequest) => { starts.push(clock.now()); clock.advance(1_000); throw busy() })
+    const deadlineMs = clock.now() + 3_000
+    const adapter: AIAdapter = { provider: 'p', call, supportsDeadline: true }
+    await expect(withRetry(adapter, policyOf(clock, { budgetMs: 20_000 })).call({ ...request, deadlineMs })).rejects.toThrow('busy')
+    expect(starts).toEqual([deadlineMs - 3_000, deadlineMs - 1_625])
+    // Each try is told the deadline (never later), and no wait reaches past it.
+    expect(call.mock.calls.map(([req]) => (req as AIRequest).deadlineMs)).toEqual([deadlineMs, deadlineMs])
+    expect(clock.waits).toEqual([375])
+  })
+
+  it("an adapter without deadlines: withRetry keeps the request's deadline itself and never hands it on", async () => {
+    const clock = fakeClock()
+    const call = vi.fn(async (_req: AIRequest) => { clock.advance(1_000); throw busy() })
+    const wrapped = withRetry({ provider: 'p', call }, policyOf(clock, { budgetMs: 20_000 }))
+    expect(wrapped.supportsDeadline).toBe(true)
+    await expect(wrapped.call({ ...request, deadlineMs: clock.now() + 3_000 })).rejects.toThrow('busy')
+    expect(call).toHaveBeenCalledTimes(2)
+    expect(call.mock.calls.every(([req]) => (req as AIRequest).deadlineMs === undefined)).toBe(true)
+    const invalid = await wrapped.call({ ...request, deadlineMs: Number.NaN }).catch((error: unknown) => error)
+    expect((invalid as GenerationControlError).code).toBe('invalid_request')
+  })
+
+  it("a try that hangs is timed out at the request's deadline, not at the end of the budget", async () => {
+    vi.useFakeTimers()
+    try {
+      const call = vi.fn(() => new Promise<never>(() => {}))
+      const done = withRetry({ provider: 'p', call }, { budgetMs: 20_000, random: () => 0 }).call({ ...request, deadlineMs: Date.now() + 2_000 })
+      const settled = done.catch((error: unknown) => error)
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(await settled).toMatchObject({ failure: { reason: 'timeout' } })
+      expect(call).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a zero budget makes no provider call', async () => {

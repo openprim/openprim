@@ -152,8 +152,11 @@ left (as `deadlineMs` too when the adapter supports deadlines, so the request is
 the first included, the cancel (`signal`; `withRetry` uses the request's) and the time left are checked: a cancelled caller
 gets `GenerationControlError('canceled')`, and with less than `minAttemptMs` (1 000) left no try starts, so a zero budget
 makes no call (`GenerationControlError('deadline_exceeded')`, or the last failure after a try). A wait starts only when a try
-still fits after it, the cancel ends it at once, and a wait that runs long is caught by the check after it. The last
-failure is thrown as it was.
+still fits after it, the cancel ends it at once, and a wait that runs long is caught by the check after it. The caller's
+deadline (`RetryPolicy.deadlineMs`, or the request's `deadlineMs` through `withRetry`) bounds the whole operation with the
+budget, the earlier of the two: no try starts after it, no wait runs past it, and every try's own time ends by it. A
+`withRetry` adapter takes a deadline whatever the inner adapter does (an inner one without deadlines never sees it). The
+last failure is thrown as it was.
 The strict match `listModels({ output: 'text', systemInstruction: 'yes' })` returns only models known to
 output text and take a system message, never an unknown one; with no options the list is unchanged.
 `metadata.billingUsage` preserves bounded allowlisted provider token counts for

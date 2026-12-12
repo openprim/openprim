@@ -14,6 +14,12 @@ import {
 export type RetryPolicy = {
   /** The whole time the tries may take, waits included (ms); each try's own deadline is what is left of it. */
   budgetMs: number
+  /**
+   * The caller's own deadline, absolute ms on the clock `now` (Date.now by default, as AIRequest.deadlineMs). The tries end at
+   * the earlier of it and the budget's end: no try starts after it, no wait runs past it, each try's time ends by it.
+   * withRetry takes the request's `deadlineMs` (with this one, the earlier of the two).
+   */
+  deadlineMs?: number
   /** Tries at most, the first included (default 3). */
   attempts?: number
   /** The first wait before a try again (ms, default 500); each next wait doubles it, with jitter. */
@@ -117,7 +123,9 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
   const maxRetryAfter = policy.maxRetryAfterMs ?? 5_000
   const minAttempt = Math.max(1, policy.minAttemptMs ?? 1_000)
   const signal = policy.signal
-  const end = now() + (Number.isFinite(policy.budgetMs) ? Math.max(0, policy.budgetMs) : 0)
+  const budgetEnd = now() + (Number.isFinite(policy.budgetMs) ? Math.max(0, policy.budgetMs) : 0)
+  // The whole operation ends at the earlier of the budget's end and the caller's deadline.
+  const end = typeof policy.deadlineMs === 'number' && !Number.isNaN(policy.deadlineMs) ? Math.min(budgetEnd, policy.deadlineMs) : budgetEnd
   let failed: { error: unknown } | undefined
   for (let index = 0; ; index++) {
     // Immediately before every try: the caller still waits, and a try still fits in what is left.
@@ -147,26 +155,51 @@ export async function callWithRetry<T>(attempt: (timeoutMs: number, index: numbe
  * The adapter with its `call` (and `callWithMetadata`) retried by callWithRetry, each call with a budget of its own. Each try
  * is the inner adapter's call (a host's meter around it counts every try), limited to the time left: by `deadlineMs` when the
  * adapter supports deadlines (the provider request is then aborted), and by withTimeout in any case. The request's `signal`
- * (with the policy's) is the cancel callWithRetry checks before every try and that ends the wait between tries.
+ * (with the policy's) is the cancel callWithRetry checks before every try and that ends the wait between tries. The request's
+ * `deadlineMs` (with the policy's) bounds the whole operation with the budget, the earlier of them: no try after it, no wait
+ * past it, every try's time ending by it. The wrapped adapter supports deadlines whatever the inner one does: an inner adapter
+ * without them never sees deadlineMs, the loop and withTimeout keep it.
  */
 export function withRetry(adapter: AIAdapter, policy: RetryPolicy): AIAdapter {
   const now = policy.now ?? Date.now
+  // Each try's request: for an adapter with deadlines, the time left (which ends by the request's deadline) as its deadlineMs;
+  // for one without, no deadlineMs at all (withRetry keeps it: the loop's end and withTimeout).
   const limited = (req: AIRequest, timeoutMs: number): AIRequest => {
-    if (adapter.supportsDeadline !== true) return req
+    if (adapter.supportsDeadline !== true) {
+      if (req.deadlineMs === undefined) return req
+      const { deadlineMs: _kept, ...rest } = req
+      return rest
+    }
     const deadlineMs = now() + timeoutMs
     return { ...req, deadlineMs: req.deadlineMs === undefined ? deadlineMs : Math.min(req.deadlineMs, deadlineMs) }
   }
-  // The request's cancel and the policy's own, either one ends the tries.
+  // The request's cancel and the policy's own, either one ends the tries; the request's deadline and the policy's, the earlier
+  // one with the budget bounds the whole operation.
   const policyFor = (req: AIRequest): RetryPolicy => {
+    if (req.deadlineMs !== undefined && (!Number.isSafeInteger(req.deadlineMs) || req.deadlineMs < 0)) {
+      throw new GenerationControlError('invalid_request', adapter.provider)
+    }
     const signals = [policy.signal, req.signal].filter((signal): signal is AbortSignal => signal !== undefined)
-    return signals.length === 0 ? policy : { ...policy, signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals) }
+    const deadlines = [policy.deadlineMs, req.deadlineMs].filter((deadline): deadline is number => deadline !== undefined)
+    return {
+      ...policy,
+      ...(signals.length === 0 ? {} : { signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals) }),
+      ...(deadlines.length === 0 ? {} : { deadlineMs: Math.min(...deadlines) }),
+    }
+  }
+  const run = <T>(req: AIRequest, once: (req: AIRequest) => Promise<T>): Promise<T> => {
+    let bounded: RetryPolicy
+    try { bounded = policyFor(req) } catch (error) { return Promise.reject(error) }
+    return callWithRetry(timeoutMs => withTimeout(once(limited(req, timeoutMs)), timeoutMs), bounded)
   }
   const callWithMetadata = adapter.callWithMetadata
   return {
     ...adapter,
-    call: req => callWithRetry(timeoutMs => withTimeout(adapter.call(limited(req, timeoutMs)), timeoutMs), policyFor(req)),
+    // The deadline is kept here for any adapter (see limited), so the wrapped adapter takes one.
+    supportsDeadline: true,
+    call: req => run(req, each => adapter.call(each)),
     ...(callWithMetadata === undefined
       ? {}
-      : { callWithMetadata: (req: AIRequest) => callWithRetry(timeoutMs => withTimeout(callWithMetadata.call(adapter, limited(req, timeoutMs)), timeoutMs), policyFor(req)) }),
+      : { callWithMetadata: (req: AIRequest) => run(req, each => callWithMetadata.call(adapter, each)) }),
   }
 }
