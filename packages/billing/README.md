@@ -84,6 +84,8 @@ returns that same payment. It returns one of these:
 - `requires_client_action`: the buyer hasn't approved yet, or has to pick another way to pay. Send them to `clientSecret`.
 - `pending`: PayPal is still checking the payment. The webhook tells you when it's done.
 
+When a buyer cancels and clicks your button again, call `finishPayment`. It returns the same approval page as `clientSecret`.
+
 When PayPal declines the payment for good, it throws an error that `isChargeFailedError` recognizes.
 
 Subscribe your webhook to these events at PayPal:
