@@ -371,7 +371,8 @@ describe('PayPal order webhooks', () => {
   })
 
   it.each([
-    ['a refund', webhook('PAYMENT.CAPTURE.REFUNDED', { id: 'REFUND1', custom_id: 'order-1' })],
+    ['a refund', captureEvent('REFUNDED')],
+    ['a reversal', captureEvent('REVERSED')],
     ['a capture without an order', webhook('PAYMENT.CAPTURE.COMPLETED', captured('COMPLETED'))],
     ['an order without an ID', webhook('CHECKOUT.ORDER.APPROVED', { status: 'APPROVED' })],
     ['another event', webhook('BILLING.SUBSCRIPTION.ACTIVATED', { id: 'I-SUB' })],
@@ -382,10 +383,11 @@ describe('PayPal order webhooks', () => {
 })
 
 describe('finishing a PayPal payment', () => {
-  /** An app with one unpaid order, as in the README. */
+  /** An app with one order that waits for its payment, as in the README. */
   function shop() {
     trustSignature()
-    const { provider, posts } = paypal(order('APPROVED'), (server) => take(server))
+    const app = { status: 'waiting' }
+    const { provider, posts, server } = paypal(order('APPROVED'), (server) => take(server))
     const booked = new Map<string, bigint>()
     let writes = 0
     const books = {
@@ -401,37 +403,52 @@ describe('finishing a PayPal payment', () => {
     const finish = async () => {
       const result = await provider.captureOrder(asked)
       if (result.kind !== 'settled') return result.kind
-      return reconcileCharge('order-1', { ...books, intentStore, resolveChargeOutcome: async () => ({ ...result, settled: true }) })
+      const outcome = await reconcileCharge('order-1', { ...books, intentStore, resolveChargeOutcome: async () => ({ ...result, settled: true }) })
+      if (app.status === 'waiting') app.status = 'paid'
+      return outcome
     }
+    const dispatch = async (event: ProviderEvent) => { if (paypalOrderId(event) === asked.providerRef) await finish() }
     const seen = new Set<string>()
     const dedupStore: DedupStore = {
       claim: async (id): Promise<WebhookClaim> => seen.has(id) ? 'processed' : 'won',
       markProcessed: async (id) => { seen.add(id) },
     }
-    const deliver = (body: string, dispatch: (event: ProviderEvent) => Promise<void>) => ingestWebhook(
+    const deliver = (body: string) => ingestWebhook(
       new Request('https://shop.example/webhooks/paypal', { method: 'POST', headers: signed, body }),
       { ...books, provider, dedupStore, dispatch },
     )
-    return { finish, deliver, booked, posts, writes: () => writes }
+    return { app, server, finish, deliver, booked, posts, writes: () => writes }
   }
 
   it('books the money once when the return page and both webhooks finish it', async () => {
-    const { finish, deliver, booked, posts, writes } = shop()
-    const dispatch = async (event: ProviderEvent) => { if (paypalOrderId(event) === asked.providerRef) await finish() }
+    const { app, finish, deliver, booked, posts, writes } = shop()
     await expect(finish()).resolves.toBe('settled')
-    expect((await deliver(webhook('CHECKOUT.ORDER.APPROVED', { id: 'ORDER1' }, 'WH-APPROVED'), dispatch)).status).toBe(200)
-    expect((await deliver(captureEvent('COMPLETED'), dispatch)).status).toBe(200)
+    expect((await deliver(webhook('CHECKOUT.ORDER.APPROVED', { id: 'ORDER1' }, 'WH-APPROVED'))).status).toBe(200)
+    expect((await deliver(captureEvent('COMPLETED'))).status).toBe(200)
+    expect(app.status).toBe('paid')
     expect(posts()).toHaveLength(1)
     expect(writes()).toBe(3)
     expect([...booked]).toEqual([['charge:order-1', 1250n]])
   })
 
   it.each([['0.01', 'USD'], ['12.50', 'EUR']])('compares amount and currency before it books: %s %s', async (value, currency) => {
-    const { finish, deliver, booked } = shop()
-    const response = await deliver(captureEvent('COMPLETED', { amount: money(value, currency) }, 'ORDER2'), async () => {})
-    expect(response.status).toBe(200)
+    const { app, finish, deliver, booked } = shop()
+    expect((await deliver(captureEvent('COMPLETED', { amount: money(value, currency) }, 'ORDER2'))).status).toBe(200)
     expect([...booked]).toEqual([])
+    expect(app.status).toBe('waiting')
     await expect(finish()).resolves.toBe('settled')
     expect([...booked]).toEqual([['charge:order-1', 1250n]])
+  })
+
+  it('leaves a refunded order as it is when PayPal reports the capture again', async () => {
+    const { app, server, finish, deliver, booked, posts } = shop()
+    await finish()
+    server.order = order('COMPLETED', {}, [captured('REFUNDED')])
+    app.status = 'refunded'
+    expect((await deliver(captureEvent('REFUNDED'))).status).toBe(200)
+    expect((await deliver(captureEvent('COMPLETED'))).status).toBe(200)
+    expect(app.status).toBe('refunded')
+    expect([...booked]).toEqual([['charge:order-1', 1250n]])
+    expect(posts()).toHaveLength(1)
   })
 })

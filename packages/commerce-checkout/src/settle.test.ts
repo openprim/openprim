@@ -294,6 +294,27 @@ describe('settleCheckout (real Postgres)', () => {
     expect(paid?.status).toBe('paid')
   })
 
+  it('dispatch-after-refund — the same settlement again leaves a refunded order refunded', async () => {
+    const charging = await createChargingOrder()
+    const deps = buildCheckoutDeps(db)
+    const onSettle = vi.fn(async () => undefined)
+    deps.onSettle = onSettle
+    const dispatch = makeSettlementDispatch(deps)
+    const event = {
+      eventId: 'evt_first', kind: 'settlement' as const, chargeKey: buildChargeKey(charging.id),
+      providerRef: `pi_refunded_${charging.id}`, amount: 1000, currency: 'USD',
+    }
+
+    await dispatch(event)
+    await setOrderStatus(db, charging.id, 'refunded', event.providerRef)
+    await dispatch({ ...event, eventId: 'evt_again' })
+
+    const [row] = await db.select().from(order).where(eq(order.id, charging.id))
+    expect(row?.status).toBe('refunded')
+    expect(onSettle).toHaveBeenCalledTimes(1)
+    expect(await countGrantsForOrder(db, charging.id)).toBe(1)
+  })
+
   it('dispatch-maps-settlement — refund event is a no-op', async () => {
     const charging = await createChargingOrder()
     const deps = buildCheckoutDeps(db)
