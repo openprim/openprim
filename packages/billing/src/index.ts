@@ -516,9 +516,11 @@ export async function ingestWebhook<S extends Schema>(
   try {
     event = await provider.parseWebhook(raw, req.headers)
   } catch (err) {
-    const status = err instanceof WebhookVerificationError ? 400 : 500
+    // By code: an entry that is built apart, such as PayPal, throws a class of its own.
+    const unverified = (err as Partial<WebhookVerificationError> | null | undefined)?.code === 'WEBHOOK_VERIFICATION_FAILED'
+    const status = unverified ? 400 : 500
     return new Response(
-      err instanceof WebhookVerificationError
+      unverified
         ? 'webhook verification failed'
         : 'webhook processing failed',
       { status },
