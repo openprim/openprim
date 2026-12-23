@@ -154,6 +154,11 @@ describe('PaypalProvider.captureOrder', () => {
       expect(posts()).toHaveLength(0)
     })
 
+    it('is refunded, whatever the order costs by now', async () => {
+      const { provider } = paypal(given('REFUNDED', ['12.50', 'COMPLETED']))
+      await expect(provider.captureOrder({ ...asked, amount: 9900 })).resolves.toEqual({ ...settled, kind: 'refunded' })
+    })
+
     it('is settled and tells how much was refunded in part', async () => {
       const { provider } = paypal(given('PARTIALLY_REFUNDED', ['2.00', 'COMPLETED'], ['0.50', 'PENDING'], ['3.00', 'CANCELLED'], ['4.00', 'FAILED']))
       await expect(provider.captureOrder(asked)).resolves.toEqual({ ...settled, refundedAmount: 250 })
@@ -202,6 +207,13 @@ describe('PaypalProvider.captureOrder', () => {
   it('stays pending when PayPal says captured but does not show the capture yet', async () => {
     const { provider } = paypal(order('APPROVED'), () => refusal('ORDER_ALREADY_CAPTURED'))
     await expect(provider.captureOrder(asked)).resolves.toEqual(pending)
+  })
+
+  it('stays pending when PayPal completed the order but shows no capture yet, whatever the order costs by now', async () => {
+    const { provider, posts } = paypal(order('COMPLETED'))
+    await expect(provider.captureOrder(asked)).resolves.toEqual(pending)
+    await expect(provider.captureOrder({ ...asked, amount: 9900 })).resolves.toEqual(pending)
+    expect(posts()).toHaveLength(0)
   })
 
   describe('without the approval of the buyer', () => {
@@ -369,6 +381,35 @@ describe('PaypalProvider.captureOrder', () => {
       expect(error).toBeInstanceOf(PaypalPayloadError)
       expect(String(error)).toContain('CAPTURE1')
       expect(isChargeFailedError(error)).toBe(false)
+    })
+  })
+
+  describe('readCapture', () => {
+    it.each([
+      ['completed', order('COMPLETED', {}, [captured('COMPLETED')]), settled],
+      ['refunded', order('COMPLETED', {}, [captured('REFUNDED')]), { ...settled, kind: 'refunded' }],
+      ['held', order('COMPLETED', {}, [captured('PENDING')]), pending],
+      ['not shown yet', order('COMPLETED'), pending],
+      ['approved, not taken', order('APPROVED'), null],
+      ['not approved', order('PAYER_ACTION_REQUIRED'), null],
+    ])('tells how a payment stands that is %s, and takes nothing', async (_name, state, result) => {
+      const { provider, posts } = paypal(state)
+      await expect(provider.readCapture(asked)).resolves.toEqual(result)
+      expect(posts()).toHaveLength(0)
+    })
+
+    it('fails for a declined capture, a cancelled order and one PayPal does not have', async () => {
+      for (const state of [order('COMPLETED', {}, [captured('DECLINED')]), order('VOIDED')]) {
+        expect(await failure(paypal(state).provider.readCapture(asked))).toMatchObject({ code: 'CHARGE_FAILED' })
+      }
+      const { provider, server } = paypal(order('APPROVED'))
+      server.gone = true
+      expect(await failure(provider.readCapture(asked))).toMatchObject({ code: 'CHARGE_FAILED', context: { status: 'INVALID_RESOURCE_ID' } })
+    })
+
+    it('compares key, amount and currency too', async () => {
+      expect(await failure(paypal(order('COMPLETED', { custom_id: 'order-2' }, [captured('COMPLETED')])).provider.readCapture(asked))).toBeInstanceOf(PaypalPayloadError)
+      expect(await failure(paypal(order('COMPLETED', {}, [captured('COMPLETED', { amount: money('0.01') })])).provider.readCapture(asked))).toBeInstanceOf(PaypalPayloadError)
     })
   })
 

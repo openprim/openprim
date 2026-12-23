@@ -29,7 +29,8 @@ function fakePaypal() {
     calls: [] as string[],
     loseNextAnswer: false,
     refuseCapture: (_order: PaypalOrder): Response | undefined => undefined,
-    duringCapture: async () => {},
+    duringCapture: async (_id: string) => {},
+    onRead: (_id: string): Response | undefined => undefined,
     captureStatus: 'COMPLETED',
     approve(id: string) { Object.assign(server.orders.get(id)!, { status: 'APPROVED', links: [] }) },
     capture(order: PaypalOrder) {
@@ -61,6 +62,8 @@ function fakePaypal() {
       reply = () => Response.json(order)
     } else {
       const order = server.orders.get(path.split('/')[4]!)
+      const special = method === 'GET' ? server.onRead(path.split('/')[4]!) : undefined
+      if (special) return special
       if (!order) return refusal('INVALID_RESOURCE_ID', 404)
       if (method === 'GET') return Response.json(order)
       const refused = server.refuseCapture(order) ?? (order.purchase_units[0]!.payments && refusal('ORDER_ALREADY_CAPTURED'))
@@ -71,7 +74,7 @@ function fakePaypal() {
   }
   const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
     const { pathname } = new URL(String(input))
-    if (pathname.endsWith('/capture')) await server.duringCapture()
+    if (pathname.endsWith('/capture')) await server.duringCapture(pathname.split('/')[4]!)
     const response = answer(init?.method ?? 'GET', pathname, new Headers(init?.headers).get('paypal-request-id') ?? '', String(init?.body ?? ''))
     if (server.loseNextAnswer && init?.method === 'POST' && pathname !== '/v1/oauth2/token') {
       server.loseNextAnswer = false
@@ -224,13 +227,23 @@ describe('the PayPal example of the README', () => {
     expect(console.error).toHaveBeenCalledTimes(1)
   })
 
-  it('the timer stops asking about a payment after a month', async () => {
+  it('the timer gives up on a payment after a month and says so once, and money that comes later still counts', async () => {
     const shop = await open()
-    await shop.start('a')
+    const id = await shop.start('a')
+    shop.server.captureStatus = 'PENDING'
+    shop.server.approve(id)
+    await shop.finishOrder('a')
     await db.update(payments).set({ createdAt: new Date(Date.now() - 31 * 24 * 60 * 60_000) })
+    await shop.finishOpenPayments()
+    expect(console.error).toHaveBeenCalledTimes(1)
     shop.server.calls.length = 0
     await shop.finishOpenPayments()
     expect(shop.server.calls).toEqual([])
+    expect(console.error).toHaveBeenCalledTimes(1)
+
+    shop.server.orders.get(id)!.purchase_units[0]!.payments!.captures[0]!.status = 'COMPLETED'
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(200)
+    expect([await shop.status('a'), await shop.booked()]).toEqual(['paid', ['1250 USD']])
   })
 
   it('finds the same PayPal order again after a lost answer', async () => {
@@ -332,20 +345,105 @@ describe('the PayPal example of the README', () => {
     shop.server.duringCapture = async () => { await db.update(orders).set({ total: 9900 }).where(eq(orders.id, 'a')) }
     await expect(shop.finishOrder('a')).resolves.toMatchObject({ kind: 'settled', amount: 1250 })
     expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['waiting', ['review'], ['1250 USD']])
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
     await expect(shop.startPayment('a')).rejects.toThrow('not waiting')
     expect(shop.server.created).toBe(1)
   })
 
-  it('says so when money comes for an order that does not wait any more', async () => {
+  it('books the money and takes no more when the order changed during the capture and the buyer started again', async () => {
+    const shop = await open()
+    const old = await shop.start('a')
+    shop.server.approve(old)
+    let next = ''
+    shop.server.duringCapture = async (id) => {
+      if (id !== old || next) return
+      await db.update(orders).set({ total: 9900 }).where(eq(orders.id, 'a'))
+      next = 'starting'
+      next = await shop.start('a')
+    }
+    expect(await shop.deliver('CHECKOUT.ORDER.APPROVED', { id: old })).toBe(200)
+    expect([await shop.tries('a'), await shop.booked()]).toEqual([['review', 'waiting'], ['1250 USD']])
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
+    shop.server.approve(next)
+    await shop.finishOrder('a')
+    expect(shop.server.orders.get(next)!.purchase_units[0]!.payments).toBeUndefined()
+  })
+
+  it.each<[string, (shop: Awaited<ReturnType<typeof open>>, id: string) => void]>([
+    ['PayPal refused one request and took the money for another', (shop) => {
+      shop.server.refuseCapture = (order) => { shop.server.capture(order); return refusal('TRANSACTION_REFUSED') }
+    }],
+    ['PayPal did not know the order for a moment', (shop, id) => {
+      shop.server.capture(shop.server.orders.get(id)!)
+      let once = true
+      shop.server.onRead = () => { const gone = once ? refusal('INVALID_RESOURCE_ID', 404) : undefined; once = false; return gone }
+    }],
+  ])('counts the money of a payment it had given up: %s', async (_name, happen) => {
+    const shop = await open()
+    const id = await shop.start('a')
+    shop.server.approve(id)
+    happen(shop, id)
+    await shop.finishOpenPayments()
+    expect([await shop.status('a'), await shop.tries('a')]).toEqual(['waiting', ['failed']])
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(200)
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['paid', ['paid'], ['1250 USD']])
+  })
+
+  it('books both and asks for a look when the money of two attempts comes', async () => {
+    const shop = await open()
+    const first = await shop.start('a')
+    shop.server.approve(first)
+    shop.server.refuseCapture = (order) => { if (order.id !== first) return undefined; shop.server.capture(order); return refusal('TRANSACTION_REFUSED') }
+    await shop.finishOrder('a')
+    const second = await shop.start('a')
+    shop.server.approve(second)
+    await shop.finishOrder('a')
+    await expect(shop.startPayment('a')).rejects.toThrow('not waiting')
+    expect(await shop.tries('a')).toEqual(['failed', 'paid'])
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(first))).toBe(200)
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['paid', ['review', 'paid'], ['1250 USD', '1250 USD']])
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
+  })
+
+  it.each([
+    ['cancelled', { status: 'cancelled' }],
+    ['changed', { total: 9900 }],
+  ])('the timer finds the money of an order that was %s after PayPal took it, and says so once', async (_name, change) => {
+    const shop = await open()
+    const id = await shop.start('a')
+    shop.server.approve(id)
+    shop.server.capture(shop.server.orders.get(id)!)
+    await db.update(orders).set(change).where(eq(orders.id, 'a'))
+    await shop.finishOpenPayments()
+    await shop.finishOpenPayments()
+    expect([await shop.tries('a'), await shop.booked()]).toEqual([['review'], ['1250 USD']])
+    expect(console.error).toHaveBeenCalledTimes(1)
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
+  })
+
+  it('the timer closes the payment of a cancelled order without a word when no money came', async () => {
+    const shop = await open()
+    const [a, b] = [await shop.start('a'), await shop.start('b')]
+    shop.server.approve(b)
+    await db.update(orders).set({ status: 'cancelled' })
+    await shop.finishOpenPayments()
+    expect([await shop.tries('a'), await shop.tries('b')]).toEqual([['failed'], ['failed']])
+    expect(shop.server.calls.filter((call) => call.endsWith('/capture'))).toEqual([])
+    expect(console.error).not.toHaveBeenCalled()
+    expect(a).not.toBe(b)
+  })
+
+  it('books the money and says so when it comes for an order that does not wait any more', async () => {
     const shop = await open()
     const id = await shop.start('a')
     shop.server.captureStatus = 'PENDING'
     shop.server.approve(id)
     await shop.finishOrder('a')
     await db.update(orders).set({ status: 'cancelled' }).where(eq(orders.id, 'a'))
+    shop.server.orders.get(id)!.purchase_units[0]!.payments!.captures[0]!.status = 'COMPLETED'
     expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(200)
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
-    expect(await shop.status('a')).toBe('cancelled')
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['cancelled', ['review'], ['1250 USD']])
   })
 
   it('takes no money for an order that was cancelled before the buyer approved', async () => {
