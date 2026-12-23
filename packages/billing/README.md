@@ -23,19 +23,20 @@ Here's the whole flow with Drizzle, from the button to the paid order. Your `ord
 database, and `dedupStore` remembers the webhook events you've handled.
 
 ```ts
-import { and, eq, gt, isNotNull, sql, type SQL } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm'
 import { pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import { confirmSettlement, ingestWebhook, isChargeFailedError } from '@openprim/billing'
+import { confirmRefund, confirmSettlement, ingestWebhook, isChargeFailedError } from '@openprim/billing'
 import { paypalOrderId } from '@openprim/billing/paypal'
 
-// One row for each time a buyer starts to pay. An order has one waiting payment at most.
+// One row for each time a buyer starts to pay. An order has one open payment at most: one that's waiting, or one that a
+// person has to look at, because the money came for an order that had changed or was paid already.
 export const payments = pgTable('payments', {
   key: text('key').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id),
   paypalId: text('paypal_id').unique(),
-  status: text('status').notNull().default('waiting'), // later paid, failed or refunded
+  status: text('status').notNull().default('waiting'), // later paid, failed, refunded or review
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [uniqueIndex('one_waiting_payment').on(table.orderId).where(sql`status = 'waiting'`)])
+}, (table) => [uniqueIndex('one_open_payment').on(table.orderId).where(sql`status IN ('waiting', 'review')`)])
 
 // Only a payment that is waiting, for an order that is waiting, can still be paid.
 const findPayments = (where?: SQL) => db
@@ -79,8 +80,11 @@ const paypalWebhook = (request: Request) => ingestWebhook(request, {
   provider: paypal, dedupStore, ledger, db,
   dispatch: async (event) => {
     const paypalId = paypalOrderId(event)
-    const [payment] = paypalId ? await findPayments(eq(payments.paypalId, paypalId)) : []
-    if (payment) await finishPayment(payment)
+    if (!paypalId) return
+    const [payment] = await findPayments(eq(payments.paypalId, paypalId))
+    if (payment) return void (await finishPayment(payment))
+    const [open] = await db.select().from(payments).where(and(eq(payments.paypalId, paypalId), eq(payments.status, 'waiting')))
+    if (open) console.error(`Look at payment ${open.key}: its order doesn't wait for money any more`)
   },
 })
 
@@ -107,10 +111,16 @@ async function finishPayment({ key, orderId, paypalId, total, currency }: Paymen
       await tx.update(payments).set({ status: result.kind }).where(and(eq(payments.key, key), eq(payments.status, 'waiting')))
       return
     }
+    const [news] = await tx.update(payments).set({ status: 'paid' })
+      .where(and(eq(payments.key, key), notInArray(payments.status, ['paid', 'review']))).returning()
+    if (!news) return
     await confirmSettlement(key, result, { ledger, db: tx })
-    await tx.update(payments).set({ status: 'paid' }).where(eq(payments.key, key))
-    await tx.update(orders).set({ status: 'paid' })
-      .where(and(eq(orders.id, orderId), eq(orders.status, 'waiting'), eq(orders.total, total)))
+    if (result.refundedAmount) {
+      await confirmRefund(`refund:${key}`, { chargeKey: key, amount: result.refundedAmount, currency }, { ledger, db: tx })
+    }
+    const [paid] = await tx.update(orders).set({ status: 'paid' })
+      .where(and(eq(orders.id, orderId), eq(orders.status, 'waiting'), eq(orders.total, total))).returning()
+    if (!paid) await tx.update(payments).set({ status: 'review' }).where(eq(payments.key, key))
   })
   return result
 }
@@ -121,13 +131,16 @@ async function finishPayment({ key, orderId, paypalId, total, currency }: Paymen
 that same payment:
 
 - `settled`: the money is yours, in the amount and currency you asked for. Keep `providerRef`, it's the
-  `providerChargeId` for a refund. If you've refunded a part in PayPal's dashboard, `refundedAmount` says how much.
+  `providerChargeId` for a refund. If you've refunded a part in PayPal's dashboard already, `refundedAmount` says how much.
 - `refunded`: the buyer paid and got everything back, so the order isn't paid.
 - `requires_client_action`: the buyer hasn't approved yet, or has to pick another way to pay. Send them to `clientSecret`.
 - `pending`: PayPal is still checking the payment. The webhook tells you when it's done.
 
 It throws an error that `isChargeFailedError` recognizes when this payment can't succeed any more and no money was taken.
 The next click starts a new one with a new key. It throws other errors as they are, and the payment stays open.
+
+Before you cancel an order or take the money in another way, call `finishOrder`. Go ahead unless it returns `settled` or
+`pending`.
 
 Subscribe your webhook to these events at PayPal. `paypalOrderId` finds the order in all of them:
 

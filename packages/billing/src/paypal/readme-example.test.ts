@@ -29,6 +29,7 @@ function fakePaypal() {
     calls: [] as string[],
     loseNextAnswer: false,
     refuseCapture: (_order: PaypalOrder): Response | undefined => undefined,
+    duringCapture: async () => {},
     captureStatus: 'COMPLETED',
     approve(id: string) { Object.assign(server.orders.get(id)!, { status: 'APPROVED', links: [] }) },
     capture(order: PaypalOrder) {
@@ -70,6 +71,7 @@ function fakePaypal() {
   }
   const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
     const { pathname } = new URL(String(input))
+    if (pathname.endsWith('/capture')) await server.duringCapture()
     const response = answer(init?.method ?? 'GET', pathname, new Headers(init?.headers).get('paypal-request-id') ?? '', String(init?.body ?? ''))
     if (server.loseNextAnswer && init?.method === 'POST' && pathname !== '/v1/oauth2/token') {
       server.loseNextAnswer = false
@@ -90,7 +92,7 @@ beforeAll(async () => {
       key text PRIMARY KEY, order_id text NOT NULL REFERENCES orders (id), paypal_id text UNIQUE,
       status text NOT NULL DEFAULT 'waiting', created_at timestamptz NOT NULL DEFAULT now()
     );
-    CREATE UNIQUE INDEX one_waiting_payment ON payments (order_id) WHERE status = 'waiting';
+    CREATE UNIQUE INDEX one_open_payment ON payments (order_id) WHERE status IN ('waiting', 'review');
     CREATE TABLE ledger_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), delta bigint NOT NULL, currency text, reason text NOT NULL, ref jsonb,
       idempotency_key text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now()
@@ -309,6 +311,51 @@ describe('the PayPal example of the README', () => {
     shop.server.refund(id, 'PARTIALLY_REFUNDED', '2.50')
     await expect(shop.finishOrder('a')).resolves.toMatchObject({ kind: 'settled', amount: 1250, refundedAmount: 250 })
     expect(await shop.status('a')).toBe('paid')
+    expect(await shop.booked()).toEqual(['1250 USD', '-250 USD'])
+  })
+
+  it('ends a payment that PayPal held and then denied', async () => {
+    const shop = await open()
+    const id = await shop.start('a')
+    shop.server.captureStatus = 'PENDING'
+    shop.server.approve(id)
+    await expect(shop.finishOrder('a')).resolves.toMatchObject({ kind: 'pending' })
+    shop.server.orders.get(id)!.purchase_units[0]!.payments!.captures[0]!.status = 'DENIED'
+    expect(await shop.deliver('PAYMENT.CAPTURE.DENIED', captureOf(id))).toBe(200)
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['waiting', ['failed'], []])
+    expect(await shop.start('a')).not.toBe(id)
+  })
+
+  it('books the money and asks for a look when the order changed during the capture', async () => {
+    const shop = await open()
+    shop.server.approve(await shop.start('a'))
+    shop.server.duringCapture = async () => { await db.update(orders).set({ total: 9900 }).where(eq(orders.id, 'a')) }
+    await expect(shop.finishOrder('a')).resolves.toMatchObject({ kind: 'settled', amount: 1250 })
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['waiting', ['review'], ['1250 USD']])
+    await expect(shop.startPayment('a')).rejects.toThrow('not waiting')
+    expect(shop.server.created).toBe(1)
+  })
+
+  it('says so when money comes for an order that does not wait any more', async () => {
+    const shop = await open()
+    const id = await shop.start('a')
+    shop.server.captureStatus = 'PENDING'
+    shop.server.approve(id)
+    await shop.finishOrder('a')
+    await db.update(orders).set({ status: 'cancelled' }).where(eq(orders.id, 'a'))
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(200)
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Look at payment'))
+    expect(await shop.status('a')).toBe('cancelled')
+  })
+
+  it('takes no money for an order that was cancelled before the buyer approved', async () => {
+    const shop = await open()
+    const id = await shop.start('a')
+    await db.update(orders).set({ status: 'cancelled' }).where(eq(orders.id, 'a'))
+    shop.server.approve(id)
+    await shop.deliver('CHECKOUT.ORDER.APPROVED', { id })
+    await shop.finishOpenPayments()
+    expect(shop.server.calls.filter((call) => call.endsWith('/capture'))).toEqual([])
   })
 
   it('leaves a refunded order as it is when PayPal reports the capture again', async () => {

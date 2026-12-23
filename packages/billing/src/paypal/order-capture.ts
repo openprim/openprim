@@ -28,7 +28,7 @@ export type PaypalCaptureResult =
 
 const ORDER_ID = /^[A-Z0-9]{1,36}$/
 const TOOK_MONEY = new Set(['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'])
-const TOOK_NOTHING = new Set(['DECLINED', 'FAILED'])
+const TOOK_NOTHING = new Set(['DECLINED', 'DENIED', 'FAILED'])
 /** The buyer can still pay this order, after another visit to PayPal. */
 const BUYER_MUST_ACT = new Set([
   'ORDER_NOT_APPROVED',

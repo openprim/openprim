@@ -5,9 +5,9 @@ import type { LedgerSchema } from '@openprim/ledger'
 import type { DedupStore, LedgerSeam } from '../index.js'
 import type { PaypalProvider } from './index.js'
 // README
-import { and, eq, gt, isNotNull, sql, type SQL } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm'
 import { pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import { confirmSettlement, ingestWebhook, isChargeFailedError } from '../index.js'
+import { confirmRefund, confirmSettlement, ingestWebhook, isChargeFailedError } from '../index.js'
 import { paypalOrderId } from './index.js'
 // README end
 
@@ -20,14 +20,15 @@ export const orders = pgTable('orders', {
 })
 
 // README
-// One row for each time a buyer starts to pay. An order has one waiting payment at most.
+// One row for each time a buyer starts to pay. An order has one open payment at most: one that's waiting, or one that a
+// person has to look at, because the money came for an order that had changed or was paid already.
 export const payments = pgTable('payments', {
   key: text('key').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id),
   paypalId: text('paypal_id').unique(),
-  status: text('status').notNull().default('waiting'), // later paid, failed or refunded
+  status: text('status').notNull().default('waiting'), // later paid, failed, refunded or review
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [uniqueIndex('one_waiting_payment').on(table.orderId).where(sql`status = 'waiting'`)])
+}, (table) => [uniqueIndex('one_open_payment').on(table.orderId).where(sql`status IN ('waiting', 'review')`)])
 // README end
 
 export type ShopSetup = {
@@ -81,8 +82,11 @@ export function paypalShop({ db, ledger, paypal, dedupStore }: ShopSetup) {
     provider: paypal, dedupStore, ledger, db,
     dispatch: async (event) => {
       const paypalId = paypalOrderId(event)
-      const [payment] = paypalId ? await findPayments(eq(payments.paypalId, paypalId)) : []
-      if (payment) await finishPayment(payment)
+      if (!paypalId) return
+      const [payment] = await findPayments(eq(payments.paypalId, paypalId))
+      if (payment) return void (await finishPayment(payment))
+      const [open] = await db.select().from(payments).where(and(eq(payments.paypalId, paypalId), eq(payments.status, 'waiting')))
+      if (open) console.error(`Look at payment ${open.key}: its order doesn't wait for money any more`)
     },
   })
 
@@ -109,10 +113,16 @@ export function paypalShop({ db, ledger, paypal, dedupStore }: ShopSetup) {
         await tx.update(payments).set({ status: result.kind }).where(and(eq(payments.key, key), eq(payments.status, 'waiting')))
         return
       }
+      const [news] = await tx.update(payments).set({ status: 'paid' })
+        .where(and(eq(payments.key, key), notInArray(payments.status, ['paid', 'review']))).returning()
+      if (!news) return
       await confirmSettlement(key, result, { ledger, db: tx })
-      await tx.update(payments).set({ status: 'paid' }).where(eq(payments.key, key))
-      await tx.update(orders).set({ status: 'paid' })
-        .where(and(eq(orders.id, orderId), eq(orders.status, 'waiting'), eq(orders.total, total)))
+      if (result.refundedAmount) {
+        await confirmRefund(`refund:${key}`, { chargeKey: key, amount: result.refundedAmount, currency }, { ledger, db: tx })
+      }
+      const [paid] = await tx.update(orders).set({ status: 'paid' })
+        .where(and(eq(orders.id, orderId), eq(orders.status, 'waiting'), eq(orders.total, total))).returning()
+      if (!paid) await tx.update(payments).set({ status: 'review' }).where(eq(payments.key, key))
     })
     return result
   }

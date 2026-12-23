@@ -244,7 +244,7 @@ describe('PaypalProvider.captureOrder', () => {
       await expect(provider.captureOrder(asked)).resolves.toEqual(pending)
     })
 
-    it.each(['DECLINED', 'FAILED'])('fails when the capture is %s', async (status) => {
+    it.each(['DECLINED', 'DENIED', 'FAILED'])('fails when the capture is %s', async (status) => {
       const { provider } = paypal(order('APPROVED'), (server) => take(server, status))
       for (const error of [await failure(provider.captureOrder(asked)), await failure(provider.captureOrder(asked))]) {
         expect(isChargeFailedError(error)).toBe(true)
