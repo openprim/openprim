@@ -24,7 +24,10 @@ const paymentWebhook = (request: Request) => ingestWebhook(request, {
   settlementPreflight: async (event) => {
     const order = await getOrderById(deps.db, parseOrderId(event.chargeKey), { isAdmin: true })
     const covered = order && BigInt(event.amount) >= order.total && event.currency.toUpperCase() === order.currency.toUpperCase()
-    return covered ? 'accept' : 'reject'
+    if (covered) return 'accept'
+    // The provider won't send it again, so this line is how you hear about the money.
+    console.error(`Look at payment ${event.providerRef}: it doesn't cover order ${parseOrderId(event.chargeKey)}`)
+    return 'reject'
   },
 })
 ```

@@ -16,7 +16,7 @@ import {
 import type { SubscriptionProvider } from '../subscriptions/index.js'
 import type { CreateSubscriptionInput, Subscription } from '../subscriptions/index.js'
 import { PaypalClient } from './client.js'
-import { captureApprovedOrder, type PaypalCaptureRequest, type PaypalCaptureResult } from './order-capture.js'
+import { captureApprovedOrder, readCapturedOrder, type PaypalCaptureReading, type PaypalCaptureRequest, type PaypalCaptureResult } from './order-capture.js'
 import {
   extractApproveUrl,
   extractSettledCapture,
@@ -130,13 +130,21 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
    * - `requires_client_action`: the buyer has not approved, or has to choose another way to pay. Send them to `clientSecret`.
    * - `pending`: PayPal holds the payment, or its answer was lost. Call again later.
    *
-   * It throws `ChargeFailedError` when this order cannot be paid any more and no money was taken: PayPal refused the payment
-   * for good, cancelled or forgot the order, or the order has another amount. Charge again with a new `chargeKey`. It throws
-   * `PaypalPayloadError` when the order belongs to another charge or the captured amount is not the one asked for, and
-   * `PaypalApiError` for any other answer.
+   * It throws `ChargeFailedError` when this order cannot be paid any more: PayPal refused the payment for good, cancelled or
+   * forgot the order, or the order has another amount. Charge again with a new `chargeKey`, and keep the old one: if PayPal
+   * still reports a capture for it, `readCapture` tells you about the money. It throws `PaypalPayloadError` when the order
+   * belongs to another charge or the captured amount is not the one asked for, and `PaypalApiError` for any other answer.
    */
   captureOrder(req: PaypalCaptureRequest): Promise<PaypalCaptureResult> {
     return captureApprovedOrder(this.client, req, this.creds.merchantId)
+  }
+
+  /**
+   * Tells what PayPal has taken for an order, and takes nothing itself: `settled`, `refunded` or `pending` as in
+   * `captureOrder`, or null when it has taken nothing so far. Use it for an order that you do not want paid any more.
+   */
+  readCapture(req: PaypalCaptureRequest): Promise<PaypalCaptureReading> {
+    return readCapturedOrder(this.client, req, this.creds.merchantId)
   }
 
   async refund(req: RefundRequest): Promise<RefundResult> {
@@ -264,7 +272,7 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
 }
 
 export { paypalOrderId } from './webhook.js'
-export type { PaypalCaptureRequest, PaypalCaptureResult } from './order-capture.js'
+export type { PaypalCaptureReading, PaypalCaptureRequest, PaypalCaptureResult } from './order-capture.js'
 export type {
   PaypalCapture,
   PaypalCaptureRecord,

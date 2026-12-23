@@ -92,10 +92,10 @@ beforeAll(async () => {
   await client.exec(`
     CREATE TABLE orders (id text PRIMARY KEY, total integer NOT NULL, currency text NOT NULL, status text NOT NULL DEFAULT 'waiting');
     CREATE TABLE payments (
-      key text PRIMARY KEY, order_id text NOT NULL REFERENCES orders (id), paypal_id text UNIQUE,
-      status text NOT NULL DEFAULT 'waiting', created_at timestamptz NOT NULL DEFAULT now()
+      key text PRIMARY KEY, order_id text NOT NULL REFERENCES orders (id), amount integer NOT NULL, currency text NOT NULL,
+      paypal_id text UNIQUE, status text NOT NULL DEFAULT 'waiting', created_at timestamptz NOT NULL DEFAULT now()
     );
-    CREATE UNIQUE INDEX one_open_payment ON payments (order_id) WHERE status IN ('waiting', 'review');
+    CREATE UNIQUE INDEX one_waiting_payment ON payments (order_id) WHERE status = 'waiting';
     CREATE TABLE ledger_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), delta bigint NOT NULL, currency text, reason text NOT NULL, ref jsonb,
       idempotency_key text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now()

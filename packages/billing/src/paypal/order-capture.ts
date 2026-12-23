@@ -53,11 +53,13 @@ const CANNOT_BE_PAID = new Set([
   'TRANSACTION_REFUSED',
 ])
 
-export async function captureApprovedOrder(
-  client: PaypalClient,
-  request: PaypalCaptureRequest,
-  merchantId?: string,
-): Promise<PaypalCaptureResult> {
+/** What PayPal has taken for an order, or null when it has taken nothing so far. */
+export type PaypalCaptureReading = Exclude<PaypalCaptureResult, { kind: 'requires_client_action' }> | null
+
+type Reading = { asked: PaypalCaptureRequest; order: PaypalOrder; total: Money; known: PaypalCaptureReading }
+
+/** Reads the order, compares key and payee, and tells what was taken. */
+async function readOrder(client: PaypalClient, request: PaypalCaptureRequest, merchantId?: string): Promise<Reading> {
   const asked = {
     chargeKey: request.chargeKey,
     providerRef: request.providerRef,
@@ -69,18 +71,27 @@ export async function captureApprovedOrder(
     throw new InvalidRequestError('providerRef must be a PayPal order ID', { field: 'providerRef' })
   }
 
-  // Read first: compare key, amount and currency before the money moves.
   const order = await client.getOrder(asked.providerRef).catch((error: unknown) => {
     // PayPal forgets an order that was not paid in time.
     if (issuesOf(error).includes('INVALID_RESOURCE_ID')) throw failed(asked, 'INVALID_RESOURCE_ID')
     throw error
   })
   const total = orderTotal(order, asked, merchantId)
-  const known = readCaptures(order, asked)
+  // A completed order without a capture shows it later.
+  const known = readCaptures(order, asked) ?? (order.status === 'COMPLETED' ? pending(asked) : null)
+  if (!known && order.status === 'VOIDED') throw failed(asked, order.status)
+  return { asked, order, total, known }
+}
+
+export async function readCapturedOrder(client: PaypalClient, request: PaypalCaptureRequest, merchantId?: string): Promise<PaypalCaptureReading> {
+  return (await readOrder(client, request, merchantId)).known
+}
+
+export async function captureApprovedOrder(client: PaypalClient, request: PaypalCaptureRequest, merchantId?: string): Promise<PaypalCaptureResult> {
+  // Read first: compare amount and currency before the money moves.
+  const { asked, order, total, known } = await readOrder(client, request, merchantId)
   if (known) return known
   if (!isAsked(total, asked)) throw failed(asked, 'AMOUNT_MISMATCH')
-  if (order.status === 'VOIDED') throw failed(asked, order.status)
-  if (order.status === 'COMPLETED') return pending(asked)
   if (order.status !== 'APPROVED') {
     const approvalUrl = extractApproveUrl(order)
     if (!approvalUrl) throw new PaypalPayloadError(`PayPal order ${asked.providerRef} is not approved and has no approval link`)
@@ -105,7 +116,7 @@ export async function captureApprovedOrder(
   return readCaptures(captured, asked) ?? readAgain(client, asked)
 }
 
-async function readAgain(client: PaypalClient, asked: PaypalCaptureRequest): Promise<PaypalCaptureResult> {
+async function readAgain(client: PaypalClient, asked: PaypalCaptureRequest): Promise<Exclude<PaypalCaptureReading, null>> {
   let order: PaypalOrder
   try {
     order = await client.getOrder(asked.providerRef)
@@ -134,7 +145,7 @@ function isAsked({ amountMinor, currency }: Money, asked: PaypalCaptureRequest):
 }
 
 /** What the captures of the order say, or null when it has none. */
-function readCaptures(order: PaypalOrder | null, asked: PaypalCaptureRequest): PaypalCaptureResult | null {
+function readCaptures(order: PaypalOrder | null, asked: PaypalCaptureRequest): PaypalCaptureReading {
   const payments = (order?.purchase_units ?? []).map((unit) => unit.payments)
   const captures = payments.flatMap((payment) => payment?.captures ?? [])
   const paid = captures.find((capture) => TOOK_MONEY.has(capture.status ?? ''))
@@ -148,18 +159,21 @@ function readCaptures(order: PaypalOrder | null, asked: PaypalCaptureRequest): P
   return pending(asked)
 }
 
-function settle(capture: PaypalCaptureRecord, refunds: PaypalRefund[], asked: PaypalCaptureRequest): PaypalCaptureResult {
+function settle(capture: PaypalCaptureRecord, refunds: PaypalRefund[], asked: PaypalCaptureRequest): Exclude<PaypalCaptureReading, null> {
   const { chargeKey, amount, currency } = asked
   const captureId = capture.id?.trim()
   if (!captureId || !capture.amount) return pending(asked)
   const taken = parsePositivePaypalMoney(capture.amount)
+  // The money went back, so it does not matter any more whether it was the right amount.
+  if (capture.status === 'REFUNDED') {
+    return { kind: 'refunded', chargeKey, providerRef: captureId, amount: normalizeMinorUnits(taken.amountMinor), currency: taken.currency }
+  }
   if (!isAsked(taken, asked)) {
     throw new PaypalPayloadError(
       `PayPal took ${taken.amountMinor} ${taken.currency} in capture ${captureId}, charge "${chargeKey}" is for ${amount} ${currency}`,
     )
   }
   const payment = { chargeKey, providerRef: captureId, amount, currency }
-  if (capture.status === 'REFUNDED') return { kind: 'refunded', ...payment }
   if (capture.status !== 'PARTIALLY_REFUNDED') return { kind: 'settled', ...payment }
   const refunded = refunds
     .filter((refund) => refund.status !== 'CANCELLED' && refund.status !== 'FAILED')
@@ -172,7 +186,7 @@ function failed({ chargeKey, providerRef }: PaypalCaptureRequest, status: string
   return new ChargeFailedError({ chargeKey, providerRef: captureId, status })
 }
 
-function pending({ chargeKey, providerRef }: PaypalCaptureRequest): PaypalCaptureResult {
+function pending({ chargeKey, providerRef }: PaypalCaptureRequest): Extract<PaypalCaptureResult, { kind: 'pending' }> {
   return { kind: 'pending', chargeKey, providerRef }
 }
 

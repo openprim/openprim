@@ -67,7 +67,7 @@ export class InvalidRequestError extends Error {
   }
 }
 
-/** No money was taken, and this charge cannot be paid any more. Charge again with a new `chargeKey`. */
+/** This charge cannot be paid any more. Charge again with a new `chargeKey`. */
 export class ChargeFailedError extends Error {
   override readonly name = 'ChargeFailedError'
   readonly code = 'CHARGE_FAILED' as const
