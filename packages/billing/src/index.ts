@@ -626,6 +626,8 @@ export function getProvider(name: string, creds: unknown): PaymentProvider {
 }
 
 export {
+  ChargeFailedError,
+  isChargeFailedError,
   ChargeIntentPendingError,
   InvalidAmountError,
   InvalidRequestError,

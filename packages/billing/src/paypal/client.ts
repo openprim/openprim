@@ -1,5 +1,5 @@
 import { PaypalSubscriptionError, subscriptionStateRequest, type PaypalSubscriptionStateInput, subscriptionCreateBody, subscriptionResourceId, subscriptionSnapshot, subscriptionApproval, subscriptionTransactionPath, subscriptionTransactions, type PaypalSubscriptionCheckoutInput, type PaypalSubscriptionRevisionInput, type PaypalSubscriptionTransactionQuery, type PaypalSubscriptionCheckout, type PaypalSubscriptionSnapshot, type PaypalSubscriptionRevision, type PaypalSubscriptionTransaction } from './subscription-management.js'
-import type { ChargeRequest, RefundRequest, RefundReconciliationRequest } from '../index.js'
+import type { RefundRequest, RefundReconciliationRequest } from '../index.js'
 import type { CreateSubscriptionInput } from '../subscriptions/index.js'
 import { isOutboundFetchError, outboundFetch } from '@openprim/util/outbound-fetch'
 import { hashToken } from '@openprim/util/tokens'
@@ -13,6 +13,7 @@ import {
   mapSubscriptionRecord,
   minorUnitsToDecimal,
   type PaypalCapture,
+  type PaypalChargeRequest,
   type PaypalCreds,
   PaypalApiError,
   PaypalPayloadError,
@@ -23,6 +24,9 @@ import {
 
 /** Names a refund in PayPal's custom_id, which is documented to hold only letters, digits and `-_.,` in a response. */
 const refundReference = (refundKey: string) => hashToken(refundKey)
+
+/** PayPal wants another request ID for another kind of request, so the capture cannot use the key of the order itself. */
+const captureRequestId = (orderId: string, chargeKey: string) => hashToken(`capture:${orderId}:${chargeKey}`)
 
 function encodeBasicAuth(value: string): string {
   return btoa(value)
@@ -56,7 +60,7 @@ export class PaypalClient {
     return this.requestJson(`/v1/payments/payouts/${batchId}?page_size=2`, { method: 'GET' })
   }
 
-  async createOrder(req: ChargeRequest): Promise<PaypalOrder> {
+  async createOrder(req: PaypalChargeRequest): Promise<PaypalOrder> {
     return this.requestJson<PaypalOrder>('/v2/checkout/orders', {
       method: 'POST',
       headers: {
@@ -65,6 +69,28 @@ export class PaypalClient {
       },
       body: JSON.stringify(buildOrderCreateBody(req)),
     }, [200, 201])
+  }
+
+  async getOrder(id: string): Promise<PaypalOrder> {
+    return this.requestJson<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(id)}`, { method: 'GET' })
+  }
+
+  /** Takes the money of an approved order. PayPal allows one capture per order. */
+  async captureOrder(id: string, chargeKey: string): Promise<PaypalOrder | null> {
+    return this.requestJson<PaypalOrder | null>(
+      `/v2/checkout/orders/${encodeURIComponent(id)}/capture`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'PayPal-Request-Id': await captureRequestId(id, chargeKey),
+          // PayPal leaves the captures out of its default answer.
+          Prefer: 'return=representation',
+        },
+        body: '{}',
+      },
+      [200, 201, 202, 207],
+    )
   }
 
   async getCapture(id: string): Promise<PaypalCapture> {
@@ -113,7 +139,7 @@ export class PaypalClient {
     const capture = await this.getCapture(captureId)
     const orderId = capture.supplementary_data?.related_ids?.order_id
     if (!orderId) return undefined
-    const order = await this.requestJson<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, { method: 'GET' })
+    const order = await this.getOrder(orderId)
     const reference = await refundReference(refundKey)
     const found = (order.purchase_units ?? [])
       .flatMap((unit) => unit.payments?.refunds ?? [])

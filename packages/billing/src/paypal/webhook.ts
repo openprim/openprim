@@ -1,6 +1,7 @@
 import { idempotencyKey, WebhookVerificationError, type ProviderEvent } from '../index.js'
 import { PaypalClient } from './client.js'
 import {
+  captureChargeKey,
   normalizeMinorUnits,
   normalizePeriod,
   parsePositivePaypalMoney,
@@ -56,6 +57,22 @@ export async function parsePaypalWebhook(
       subscriptionId: subscriptionId ?? undefined,
       period: period ?? undefined,
       amountMinor,
+    }
+  }
+
+  if (eventType === 'PAYMENT.CAPTURE.COMPLETED') {
+    const chargeKey = captureChargeKey(resource)
+    if (chargeKey) {
+      const { amountMinor, currency } = parsePositivePaypalMoney(readMoney(resource))
+      return {
+        eventId,
+        kind: 'settlement',
+        chargeKey,
+        providerRef: requireString(resource.id, 'resource.id'),
+        amount: normalizeMinorUnits(amountMinor),
+        currency,
+        amountMinor,
+      }
     }
   }
 

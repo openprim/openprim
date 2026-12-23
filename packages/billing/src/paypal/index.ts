@@ -16,11 +16,13 @@ import {
 import type { SubscriptionProvider } from '../subscriptions/index.js'
 import type { CreateSubscriptionInput, Subscription } from '../subscriptions/index.js'
 import { PaypalClient } from './client.js'
+import { captureApprovedOrder, type PaypalCaptureRequest, type PaypalCaptureResult } from './order-capture.js'
 import {
   extractApproveUrl,
   extractSettledCapture,
   normalizeMinorUnits,
   parsePositivePaypalMoney,
+  type PaypalChargeRequest,
   type PaypalCreds,
   PaypalPayloadError,
 } from './types.js'
@@ -86,7 +88,11 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
     return subscriptionRequest(() => this.managementClient().listSubscriptionTransactions(input))
   }
 
-  async charge(req: ChargeRequest): Promise<ChargeResult> {
+  /**
+   * Creates the order. Send the buyer to `clientSecret`, the approval page at PayPal, and call `captureOrder` afterwards:
+   * the approval alone moves no money. Set `paypal.returnUrl` and `paypal.cancelUrl` so that the buyer comes back.
+   */
+  async charge(req: PaypalChargeRequest): Promise<ChargeResult> {
     const order = await this.client.createOrder(req)
     const orderId =
       typeof order.id === 'string' && order.id.trim() !== '' ? order.id : req.chargeKey
@@ -112,6 +118,21 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
       providerRef: orderId,
       clientSecret: approvalUrl,
     }
+  }
+
+  /**
+   * Takes the money of an order that `charge` made and the buyer approved. Call it from the return page and on the
+   * CHECKOUT.ORDER.APPROVED webhook, as often as needed: PayPal captures an order once, and a repeated call returns that payment.
+   * - `settled`: the money is taken, and its amount and currency are the ones asked for. `providerRef` is the capture ID,
+   *   the `providerChargeId` of a refund.
+   * - `requires_client_action`: the buyer has not approved, or has to choose another way to pay. Send them to `clientSecret`.
+   * - `pending`: PayPal holds the payment, or its answer was lost. Call again later.
+   *
+   * It throws `ChargeFailedError` when PayPal declined the capture or the order was cancelled, `PaypalPayloadError` when the
+   * order or the captured amount is not the one asked for, and `PaypalApiError` when PayPal refuses the request.
+   */
+  captureOrder(req: PaypalCaptureRequest): Promise<PaypalCaptureResult> {
+    return captureApprovedOrder(this.client, req)
   }
 
   async refund(req: RefundRequest): Promise<RefundResult> {
@@ -238,8 +259,12 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
   }
 }
 
+export type { PaypalCaptureRequest, PaypalCaptureResult } from './order-capture.js'
 export type {
   PaypalCapture,
+  PaypalCaptureRecord,
+  PaypalChargeExtras,
+  PaypalChargeRequest,
   PaypalCreds,
   PaypalLink,
   PaypalMoney,

@@ -2,6 +2,93 @@
 
 More on the package page: [openprim.net/packages/billing](https://openprim.net/packages/billing)
 
+## PayPal
+
+A PayPal payment has two steps. The buyer approves it on PayPal's site, then you take the money with `captureOrder`.
+
+```ts
+import { ingestWebhook, reconcileCharge, settleCharge } from '@openprim/billing'
+import { PaypalProvider, type PaypalWebhookEvent } from '@openprim/billing/paypal'
+
+const paypal = new PaypalProvider({ clientId, clientSecret, webhookId })
+
+// 1. The buyer clicks "Pay with PayPal". Send them to the address this returns.
+export async function startPayment(order: Order) {
+  const charge = {
+    chargeKey: order.id,
+    amount: order.total, // 1250 is 12.50
+    currency: order.currency,
+    paypal: {
+      returnUrl: `https://shop.example/paypal/return?order=${order.id}`,
+      cancelUrl: 'https://shop.example/cart',
+    },
+  }
+  const result = await settleCharge(charge, { provider: paypal, intentStore, ledger, db })
+  if (result.kind !== 'requires_client_action') throw new Error('PayPal gave no approval page')
+  await orders.savePaypalId(order.id, result.providerRef)
+  return result.clientSecret
+}
+
+// 2. PayPal sends the buyer back to returnUrl. Take the money and book it.
+export async function finishPayment(order: Order) {
+  const result = await paypal.captureOrder({
+    chargeKey: order.id,
+    providerRef: order.paypalId,
+    amount: order.total,
+    currency: order.currency,
+  })
+  if (result.kind === 'settled') {
+    await reconcileCharge(order.id, {
+      intentStore, ledger, db,
+      resolveChargeOutcome: async () => ({ ...result, settled: true }),
+    })
+    await orders.markPaid(order.id)
+  }
+  return result
+}
+
+// 3. The webhook finishes the payment when the buyer closes the tab, or when PayPal completes it later.
+export function paypalWebhook(request: Request) {
+  return ingestWebhook(request, {
+    provider: paypal, dedupStore, ledger, db,
+    dispatch: async (event) => {
+      if (event.kind === 'settlement') await orders.markPaid(event.chargeKey)
+      if (event.kind !== 'other') return
+      const { event_type, resource } = event.raw as PaypalWebhookEvent
+      if (event_type === 'CHECKOUT.ORDER.APPROVED') {
+        await finishPayment(await orders.findByPaypalId(String(resource?.id)))
+      }
+    },
+  })
+}
+
+// 4. Run this every few minutes. It finishes payments that lost their answer on the way.
+export async function finishOpenPayments() {
+  for (const { chargeKey } of await intentStore.listUnsettledIntents(15 * 60_000)) {
+    await finishPayment(await orders.find(chargeKey))
+  }
+}
+```
+
+You can call `captureOrder` as often as you like, from all three places at once. PayPal takes the money once, and every
+call returns that same payment. It returns one of these:
+
+- `settled`: the money is yours, in the amount and currency you asked for. Keep `providerRef`, it's the
+  `providerChargeId` for a refund.
+- `requires_client_action`: the buyer hasn't approved yet, or has to pick another way to pay. Send them to `clientSecret`.
+- `pending`: PayPal is still checking the payment. The webhook tells you when it's done.
+
+When PayPal declines the payment for good, it throws an error that `isChargeFailedError` recognizes.
+
+Subscribe your webhook to these events at PayPal:
+
+| Event | What to do |
+| --- | --- |
+| `CHECKOUT.ORDER.APPROVED` | Call `captureOrder`. You have three hours unless your PayPal account says otherwise. |
+| `PAYMENT.CAPTURE.COMPLETED` | Mark the order paid. `ingestWebhook` has booked the money already. |
+| `PAYMENT.CAPTURE.DENIED` | Arrives as `other`. Tell the buyer that the payment failed. |
+| `CHECKOUT.PAYMENT-APPROVAL.REVERSED` | Arrives as `other`. The approval ran out, so start a new payment. |
+
 ## Morning
 
 Call `getProvider('morning', { apiUser, apiPass, webhookSecret, baseUrl })`; the core factory
