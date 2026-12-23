@@ -26,7 +26,7 @@ database, and `dedupStore` remembers the webhook events you've handled.
 import { and, eq, getTableColumns, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
 import { integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { confirmRefund, confirmSettlement, ingestWebhook, isChargeFailedError } from '@openprim/billing'
-import { paypalOrderId } from '@openprim/billing/paypal'
+import { paypalOrderId, type PaypalWebhookEvent } from '@openprim/billing/paypal'
 
 // One row for each time a buyer starts to pay. `review` means that a person has to look at it: the money came for an order
 // that had changed, or was paid or cancelled already.
@@ -79,7 +79,8 @@ async function startPayment(orderId: string) {
   return result
 }
 
-// 2. PayPal sends the buyer back to `returnUrl`. Take the money and show them the result.
+// 2. PayPal sends the buyer back to `returnUrl`. Call this, and send them to `clientSecret` if they have to approve first.
+//    Otherwise, also on null, show the order's status: money can come for an order that had changed.
 async function finishOrder(orderId: string) {
   const [payment] = await findPayments(and(eq(payments.orderId, orderId), eq(payments.status, 'waiting')))
   return payment ? finishPayment(payment) : null
@@ -92,7 +93,11 @@ const paypalWebhook = (request: Request) => ingestWebhook(request, {
   dispatch: async (event) => {
     const paypalId = paypalOrderId(event)
     const [payment] = paypalId ? await findPayments(eq(payments.paypalId, paypalId)) : []
-    if (payment) await finishPayment(payment)
+    if (!payment) return
+    const { kind } = await finishPayment(payment)
+    // PayPal took the money, but its order doesn't show it yet. After an error PayPal sends the event again.
+    const took = event.kind === 'other' && (event.raw as PaypalWebhookEvent).event_type === 'PAYMENT.CAPTURE.COMPLETED'
+    if (took && kind !== 'settled' && kind !== 'refunded') throw new Error(`Payment ${payment.key} is ${kind}, but PayPal took the money`)
   },
 })
 
@@ -158,8 +163,12 @@ new one with a new key. It throws other errors as they are, and the payment stay
 Before you cancel an order, call `finishOrder`. Go ahead unless it returns `settled` or `pending`, and only change an order
 that's still waiting: `UPDATE orders SET status = 'cancelled' WHERE id = … AND status = 'waiting'`.
 
-When you see "Look at payment" in your log, compare the payment with its order and refund what's too much. Then set a payment
-that's in `review` to `paid` or `refunded`. Until then, the flow takes no more money for that order.
+When you see "Look at payment" in your log, compare the payment with its order and decide:
+
+- You keep the money: set the payment to `paid`, and set the order to `paid` too.
+- You send it back: refund it, book the refund with `confirmRefund`, and set the payment to `refunded`.
+
+Until then, the flow takes no more money for that order.
 
 Subscribe your webhook to these events at PayPal. `paypalOrderId` finds the order in all of them:
 

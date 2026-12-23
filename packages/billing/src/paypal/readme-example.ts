@@ -7,7 +7,7 @@ import type { PaypalProvider } from './index.js'
 import { and, eq, getTableColumns, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
 import { integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { confirmRefund, confirmSettlement, ingestWebhook, isChargeFailedError } from '../index.js'
-import { paypalOrderId } from './index.js'
+import { paypalOrderId, type PaypalWebhookEvent } from './index.js'
 // README end
 
 /** Every shop has a table like this. */
@@ -80,7 +80,8 @@ export function paypalShop({ db, ledger, paypal, dedupStore }: ShopSetup) {
     return result
   }
 
-  // 2. PayPal sends the buyer back to `returnUrl`. Take the money and show them the result.
+  // 2. PayPal sends the buyer back to `returnUrl`. Call this, and send them to `clientSecret` if they have to approve first.
+  //    Otherwise, also on null, show the order's status: money can come for an order that had changed.
   async function finishOrder(orderId: string) {
     const [payment] = await findPayments(and(eq(payments.orderId, orderId), eq(payments.status, 'waiting')))
     return payment ? finishPayment(payment) : null
@@ -93,7 +94,11 @@ export function paypalShop({ db, ledger, paypal, dedupStore }: ShopSetup) {
     dispatch: async (event) => {
       const paypalId = paypalOrderId(event)
       const [payment] = paypalId ? await findPayments(eq(payments.paypalId, paypalId)) : []
-      if (payment) await finishPayment(payment)
+      if (!payment) return
+      const { kind } = await finishPayment(payment)
+      // PayPal took the money, but its order doesn't show it yet. After an error PayPal sends the event again.
+      const took = event.kind === 'other' && (event.raw as PaypalWebhookEvent).event_type === 'PAYMENT.CAPTURE.COMPLETED'
+      if (took && kind !== 'settled' && kind !== 'refunded') throw new Error(`Payment ${payment.key} is ${kind}, but PayPal took the money`)
     },
   })
 
