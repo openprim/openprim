@@ -16,6 +16,8 @@ export type PaypalCreds = {
   clientId: string
   clientSecret: string
   webhookId: string
+  /** Your merchant ID at PayPal. When it is set, `captureOrder` takes money only for orders that pay this account. */
+  merchantId?: string
   apiBaseUrl?: string
   fetch?: typeof fetch
 }
@@ -55,6 +57,7 @@ export type PaypalOrder = {
   purchase_units?: Array<{
     custom_id?: string
     amount?: PaypalMoney
+    payee?: { merchant_id?: string }
     payments?: {
       captures?: PaypalCaptureRecord[]
       refunds?: PaypalRefund[]

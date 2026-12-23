@@ -25,9 +25,6 @@ import {
 /** Names a refund in PayPal's custom_id, which is documented to hold only letters, digits and `-_.,` in a response. */
 const refundReference = (refundKey: string) => hashToken(refundKey)
 
-/** PayPal wants another request ID for another kind of request, so the capture cannot use the key of the order itself. */
-const captureRequestId = (orderId: string, chargeKey: string) => hashToken(`capture:${orderId}:${chargeKey}`)
-
 function encodeBasicAuth(value: string): string {
   return btoa(value)
 }
@@ -75,15 +72,18 @@ export class PaypalClient {
     return this.requestJson<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(id)}`, { method: 'GET' })
   }
 
-  /** Takes the money of an approved order. PayPal allows one capture per order. */
-  async captureOrder(id: string, chargeKey: string): Promise<PaypalOrder | null> {
+  /**
+   * Takes the money of an approved order. PayPal allows one capture per order. Each request has an ID of its own, because
+   * PayPal repeats its answer for an ID it knows, and a buyer can pay in another way after a declined payment.
+   */
+  async captureOrder(id: string): Promise<PaypalOrder | null> {
     return this.requestJson<PaypalOrder | null>(
       `/v2/checkout/orders/${encodeURIComponent(id)}/capture`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'PayPal-Request-Id': await captureRequestId(id, chargeKey),
+          'PayPal-Request-Id': crypto.randomUUID(),
           // PayPal leaves the captures out of its default answer.
           Prefer: 'return=representation',
         },

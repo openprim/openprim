@@ -125,16 +125,18 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
    * Call it from the return page and on the webhooks that `paypalOrderId` recognizes, as often as needed: PayPal captures an
    * order once, and a repeated call returns that payment.
    * - `settled`: the money is taken, and its amount and currency are the ones asked for. `providerRef` is the capture ID,
-   *   the `providerChargeId` of a refund. A payment stays `settled` after a refund, so mark only an order paid that still
-   *   waits for its payment.
+   *   the `providerChargeId` of a refund. `refundedAmount` is set when a part was refunded since.
+   * - `refunded`: the buyer paid and got all of it back.
    * - `requires_client_action`: the buyer has not approved, or has to choose another way to pay. Send them to `clientSecret`.
    * - `pending`: PayPal holds the payment, or its answer was lost. Call again later.
    *
-   * It throws `ChargeFailedError` when PayPal declined the capture or the order was cancelled, `PaypalPayloadError` when the
-   * order or the captured amount is not the one asked for, and `PaypalApiError` when PayPal refuses the request.
+   * It throws `ChargeFailedError` when this order cannot be paid any more and no money was taken: PayPal refused the payment
+   * for good, cancelled or forgot the order, or the order has another amount. Charge again with a new `chargeKey`. It throws
+   * `PaypalPayloadError` when the order belongs to another charge or the captured amount is not the one asked for, and
+   * `PaypalApiError` for any other answer.
    */
   captureOrder(req: PaypalCaptureRequest): Promise<PaypalCaptureResult> {
-    return captureApprovedOrder(this.client, req)
+    return captureApprovedOrder(this.client, req, this.creds.merchantId)
   }
 
   async refund(req: RefundRequest): Promise<RefundResult> {

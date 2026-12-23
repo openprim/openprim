@@ -3,23 +3,30 @@ import type { PaypalClient } from './client.js'
 import {
   assertPositiveMinorUnits,
   extractApproveUrl,
+  normalizeMinorUnits,
   parsePositivePaypalMoney,
   PaypalApiError,
   type PaypalCaptureRecord,
   type PaypalOrder,
   PaypalPayloadError,
+  type PaypalRefund,
 } from './types.js'
 
 /** The charge to collect: what you passed to `charge`, and the order ID you saved from its `providerRef`. */
 export type PaypalCaptureRequest = Pick<ChargeRequest, 'chargeKey' | 'amount' | 'currency'> & { providerRef: string }
 
 export type PaypalCaptureResult =
-  | Extract<ChargeResult, { kind: 'settled' | 'requires_client_action' }>
+  | (Extract<ChargeResult, { kind: 'settled' }> & {
+      /** The part of `amount` that was refunded since. It is an entry of its own in the books. */
+      refundedAmount?: number
+    })
+  | Extract<ChargeResult, { kind: 'requires_client_action' }>
+  /** The buyer paid and got all of it back. The order is not paid. */
+  | { kind: 'refunded'; chargeKey: string; providerRef: string; amount: number; currency: string }
   /** PayPal holds the payment, or its answer was lost. Ask again later with the same request. */
   | { kind: 'pending'; chargeKey: string; providerRef: string }
 
 const ORDER_ID = /^[A-Z0-9]{1,36}$/
-/** A refunded payment was settled first. Its refund is an entry of its own. */
 const TOOK_MONEY = new Set(['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'])
 const TOOK_NOTHING = new Set(['DECLINED', 'FAILED'])
 /** The buyer can still pay this order, after another visit to PayPal. */
@@ -29,10 +36,27 @@ const BUYER_MUST_ACT = new Set([
   'INSTRUMENT_DECLINED',
   'REDIRECT_PAYER_FOR_ALTERNATE_FUNDING',
 ])
+/** PayPal takes no money for this order any more. An issue that is not listed stays a PaypalApiError. */
+const CANNOT_BE_PAID = new Set([
+  'COMPLIANCE_VIOLATION',
+  'DOMESTIC_TRANSACTION_REQUIRED',
+  'MAX_NUMBER_OF_PAYMENT_ATTEMPTS_EXCEEDED',
+  'ORDER_EXPIRED',
+  'PAYEE_BLOCKED_TRANSACTION',
+  'PAYER_ACCOUNT_LOCKED_OR_CLOSED',
+  'PAYER_ACCOUNT_RESTRICTED',
+  'PAYER_CANNOT_PAY',
+  'PAYMENT_DENIED',
+  'TRANSACTION_BLOCKED_BY_PAYEE',
+  'TRANSACTION_LIMIT_EXCEEDED',
+  'TRANSACTION_RECEIVING_LIMIT_EXCEEDED',
+  'TRANSACTION_REFUSED',
+])
 
 export async function captureApprovedOrder(
   client: PaypalClient,
   request: PaypalCaptureRequest,
+  merchantId?: string,
 ): Promise<PaypalCaptureResult> {
   const asked = {
     chargeKey: request.chargeKey,
@@ -46,13 +70,16 @@ export async function captureApprovedOrder(
   }
 
   // Read first: compare key, amount and currency before the money moves.
-  const order = await client.getOrder(asked.providerRef)
-  assertAskedOrder(order, asked)
+  const order = await client.getOrder(asked.providerRef).catch((error: unknown) => {
+    // PayPal forgets an order that was not paid in time.
+    if (issuesOf(error).includes('INVALID_RESOURCE_ID')) throw failed(asked, 'INVALID_RESOURCE_ID')
+    throw error
+  })
+  const total = orderTotal(order, asked, merchantId)
   const known = readCaptures(order, asked)
   if (known) return known
-  if (order.status === 'VOIDED') {
-    throw new ChargeFailedError({ chargeKey: asked.chargeKey, providerRef: asked.providerRef, status: order.status })
-  }
+  if (!isAsked(total, asked)) throw failed(asked, 'AMOUNT_MISMATCH')
+  if (order.status === 'VOIDED') throw failed(asked, order.status)
   if (order.status === 'COMPLETED') return pending(asked)
   if (order.status !== 'APPROVED') {
     const approvalUrl = extractApproveUrl(order)
@@ -62,13 +89,15 @@ export async function captureApprovedOrder(
 
   let captured: PaypalOrder | null
   try {
-    captured = await client.captureOrder(asked.providerRef, asked.chargeKey)
+    captured = await client.captureOrder(asked.providerRef)
   } catch (error) {
     const issues = issuesOf(error)
     if (issues.some((issue) => BUYER_MUST_ACT.has(issue))) {
       const approvalUrl = extractApproveUrl((error as PaypalApiError).body as PaypalOrder)
       if (approvalUrl) return askBuyer(asked, approvalUrl)
     }
+    const final = issues.find((issue) => CANNOT_BE_PAID.has(issue))
+    if (final) throw failed(asked, final)
     if (isRefusal(error) && !issues.includes('ORDER_ALREADY_CAPTURED')) throw error
     // The money may have moved, so only the order can tell.
     return readAgain(client, asked)
@@ -86,48 +115,61 @@ async function readAgain(client: PaypalClient, asked: PaypalCaptureRequest): Pro
   return readCaptures(order, asked) ?? pending(asked)
 }
 
-/** `charge` puts one purchase unit in an order and names it after the charge. */
-function assertAskedOrder(order: PaypalOrder, asked: PaypalCaptureRequest): void {
+type Money = { amountMinor: bigint; currency: string }
+
+/** `charge` puts one purchase unit in an order and names it after the charge. Returns what that unit costs. */
+function orderTotal(order: PaypalOrder, asked: PaypalCaptureRequest, merchantId: string | undefined): Money {
   const [unit, ...others] = order.purchase_units ?? []
   if (order.id !== asked.providerRef || !unit || others.length > 0 || unit.custom_id !== asked.chargeKey) {
     throw new PaypalPayloadError(`PayPal order ${asked.providerRef} was not made for charge "${asked.chargeKey}"`)
   }
-  const { amountMinor, currency } = parsePositivePaypalMoney(unit.amount)
-  if (amountMinor !== BigInt(asked.amount) || currency !== asked.currency) {
-    throw new PaypalPayloadError(
-      `PayPal order ${asked.providerRef} is for ${amountMinor} ${currency}, charge "${asked.chargeKey}" for ${asked.amount} ${asked.currency}`,
-    )
+  if (merchantId !== undefined && unit.payee?.merchant_id !== merchantId) {
+    throw new PaypalPayloadError(`PayPal order ${asked.providerRef} does not name ${merchantId} as its payee`)
   }
+  return parsePositivePaypalMoney(unit.amount)
+}
+
+function isAsked({ amountMinor, currency }: Money, asked: PaypalCaptureRequest): boolean {
+  return amountMinor === BigInt(asked.amount) && currency === asked.currency
 }
 
 /** What the captures of the order say, or null when it has none. */
 function readCaptures(order: PaypalOrder | null, asked: PaypalCaptureRequest): PaypalCaptureResult | null {
-  const captures = (order?.purchase_units ?? []).flatMap((unit) => unit.payments?.captures ?? [])
+  const payments = (order?.purchase_units ?? []).map((unit) => unit.payments)
+  const captures = payments.flatMap((payment) => payment?.captures ?? [])
   const paid = captures.find((capture) => TOOK_MONEY.has(capture.status ?? ''))
-  if (paid) return settle(paid, asked)
+  if (paid) return settle(paid, payments.flatMap((payment) => payment?.refunds ?? []), asked)
   const [first] = captures
   if (!first) return null
   if (captures.every((capture) => TOOK_NOTHING.has(capture.status ?? ''))) {
-    throw new ChargeFailedError({
-      chargeKey: asked.chargeKey,
-      providerRef: first.id ?? asked.providerRef,
-      status: first.status ?? '',
-    })
+    throw failed(asked, first.status ?? '', first.id)
   }
   // PENDING, or a status added later: the money may still come.
   return pending(asked)
 }
 
-function settle(capture: PaypalCaptureRecord, asked: PaypalCaptureRequest): PaypalCaptureResult {
+function settle(capture: PaypalCaptureRecord, refunds: PaypalRefund[], asked: PaypalCaptureRequest): PaypalCaptureResult {
+  const { chargeKey, amount, currency } = asked
   const captureId = capture.id?.trim()
   if (!captureId || !capture.amount) return pending(asked)
-  const { amountMinor, currency } = parsePositivePaypalMoney(capture.amount)
-  if (amountMinor !== BigInt(asked.amount) || currency !== asked.currency) {
+  const taken = parsePositivePaypalMoney(capture.amount)
+  if (!isAsked(taken, asked)) {
     throw new PaypalPayloadError(
-      `PayPal took ${amountMinor} ${currency} in capture ${captureId}, charge "${asked.chargeKey}" is for ${asked.amount} ${asked.currency}`,
+      `PayPal took ${taken.amountMinor} ${taken.currency} in capture ${captureId}, charge "${chargeKey}" is for ${amount} ${currency}`,
     )
   }
-  return { kind: 'settled', chargeKey: asked.chargeKey, providerRef: captureId, amount: asked.amount, currency }
+  const payment = { chargeKey, providerRef: captureId, amount, currency }
+  if (capture.status === 'REFUNDED') return { kind: 'refunded', ...payment }
+  if (capture.status !== 'PARTIALLY_REFUNDED') return { kind: 'settled', ...payment }
+  const refunded = refunds
+    .filter((refund) => refund.status !== 'CANCELLED' && refund.status !== 'FAILED')
+    .reduce((sum, refund) => sum + parsePositivePaypalMoney(refund.amount).amountMinor, 0n)
+  if (refunded === 0n) throw new PaypalPayloadError(`PayPal does not tell how much of capture ${captureId} was refunded`)
+  return { kind: 'settled', ...payment, refundedAmount: normalizeMinorUnits(refunded) }
+}
+
+function failed({ chargeKey, providerRef }: PaypalCaptureRequest, status: string, captureId = providerRef): ChargeFailedError {
+  return new ChargeFailedError({ chargeKey, providerRef: captureId, status })
 }
 
 function pending({ chargeKey, providerRef }: PaypalCaptureRequest): PaypalCaptureResult {
