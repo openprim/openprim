@@ -389,6 +389,21 @@ describe('the PayPal example of the README', () => {
     expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['paid', ['paid'], ['1250 USD']])
   })
 
+  it.each(['waiting', 'failed'])('has PayPal send the event again while its order does not show the money of a %s payment yet', async (status) => {
+    const shop = await open()
+    const id = await shop.start('a')
+    shop.server.approve(id)
+    const stale = structuredClone(shop.server.orders.get(id)!)
+    shop.server.capture(shop.server.orders.get(id)!)
+    await db.update(payments).set({ status })
+    shop.server.onRead = () => Response.json(stale)
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(500)
+    expect([await shop.status('a'), await shop.booked()]).toEqual(['waiting', []])
+    shop.server.onRead = () => undefined
+    expect(await shop.deliver('PAYMENT.CAPTURE.COMPLETED', captureOf(id))).toBe(200)
+    expect([await shop.status('a'), await shop.tries('a'), await shop.booked()]).toEqual(['paid', ['paid'], ['1250 USD']])
+  })
+
   it('books both and asks for a look when the money of two attempts comes', async () => {
     const shop = await open()
     const first = await shop.start('a')
