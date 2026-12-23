@@ -40,13 +40,16 @@ export async function finishPayment(order: Order) {
     if (isChargeFailedError(error)) return { kind: 'failed' as const }
     throw error
   })
-  if (result.kind === 'failed') await orders.markFailed(order.id)
+  // Both updates change only an order that still waits for its payment.
+  if (result.kind === 'failed') {
+    await sql`UPDATE orders SET status = 'failed' WHERE id = ${order.id} AND status = 'waiting'`
+  }
   if (result.kind === 'settled') {
     await reconcileCharge(order.id, {
       intentStore, ledger, db,
       resolveChargeOutcome: async () => ({ ...result, settled: true }),
     })
-    await orders.markPaid(order.id)
+    await sql`UPDATE orders SET status = 'paid' WHERE id = ${order.id} AND status = 'waiting'`
   }
   return result
 }
@@ -76,7 +79,8 @@ export async function finishOpenPayments() {
 returns that same payment. It returns one of these:
 
 - `settled`: the money is yours, in the amount and currency you asked for. Keep `providerRef`, it's the
-  `providerChargeId` for a refund.
+  `providerChargeId` for a refund. A payment stays `settled` after a refund, so mark an order paid only while it's still
+  waiting for its payment.
 - `requires_client_action`: the buyer hasn't approved yet, or has to pick another way to pay. Send them to `clientSecret`.
 - `pending`: PayPal is still checking the payment. The webhook tells you when it's done.
 
