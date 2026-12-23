@@ -12,7 +12,7 @@ import {
   reconcileCharge,
   type WebhookClaim,
 } from '../index.js'
-import { PaypalApiError, type PaypalChargeRequest, type PaypalCreds, PaypalPayloadError, PaypalProvider } from './index.js'
+import { PaypalApiError, type PaypalChargeRequest, type PaypalCreds, paypalOrderId, PaypalPayloadError, PaypalProvider } from './index.js'
 
 const APPROVAL = 'https://www.paypal.com/checkoutnow?token=ORDER1'
 const ORDER_PATH = '/v2/checkout/orders/ORDER1'
@@ -349,10 +349,11 @@ function trustSignature() {
 }
 
 const webhook = (event_type: string, resource: Json, id = 'WH-1') => JSON.stringify({ id, event_type, resource })
-const capturedEvent = (over: Json = {}) => webhook('PAYMENT.CAPTURE.COMPLETED', {
-  ...captured('COMPLETED'), custom_id: 'order-1', invoice_id: 'order-1', final_capture: true,
-  supplementary_data: { related_ids: { order_id: 'ORDER1' } }, ...over,
-})
+/** A capture event names its order apart from the capture. */
+const captureEvent = (type: string, over: Json = {}, orderId = 'ORDER1') => webhook(`PAYMENT.CAPTURE.${type}`, {
+  ...captured(type), custom_id: 'order-1', invoice_id: 'order-1', final_capture: true,
+  supplementary_data: { related_ids: { order_id: orderId } }, ...over,
+}, `WH-${type}`)
 
 describe('PayPal order webhooks', () => {
   const parse = (raw: string) => {
@@ -360,29 +361,29 @@ describe('PayPal order webhooks', () => {
     return paypal(order('APPROVED')).provider.parseWebhook(raw, new Headers(signed))
   }
 
-  it('reports a completed capture as the settlement of its charge', async () => {
-    await expect(parse(capturedEvent())).resolves.toEqual({
-      eventId: 'WH-1', kind: 'settlement', chargeKey: 'order-1', providerRef: 'CAPTURE1', amount: 1250, amountMinor: 1250n, currency: 'USD',
-    })
+  it.each([
+    webhook('CHECKOUT.ORDER.APPROVED', { id: 'ORDER1', purchase_units: [{ custom_id: 'order-1' }] }),
+    ...['COMPLETED', 'DENIED', 'DECLINED', 'PENDING'].map((type) => captureEvent(type)),
+  ])('passes the event on and names the order: %s', async (raw) => {
+    const event = await parse(raw)
+    expect(event).toEqual({ eventId: JSON.parse(raw).id, kind: 'other', raw: JSON.parse(raw) })
+    expect(paypalOrderId(event)).toBe('ORDER1')
   })
 
   it.each([
-    ['without a key', { custom_id: undefined, invoice_id: undefined }],
-    ['of another shop system', { custom_id: '1234', invoice_id: 'WC-1234' }],
-    ['of a subscription', { custom_id: '2026-12', invoice_id: undefined }],
-    ['with a key charge() refuses', { custom_id: 'I-SUB:2026-12', invoice_id: 'I-SUB:2026-12' }],
-  ])('leaves a capture %s to the app', async (_name, over) => {
-    await expect(parse(capturedEvent(over))).resolves.toMatchObject({ eventId: 'WH-1', kind: 'other' })
-  })
-
-  it.each(['CHECKOUT.ORDER.APPROVED', 'CHECKOUT.PAYMENT-APPROVAL.REVERSED', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.DECLINED', 'PAYMENT.CAPTURE.PENDING'])('passes %s on with its content', async (type) => {
-    const raw = webhook(type, { id: 'ORDER1', purchase_units: [{ custom_id: 'order-1' }] })
-    await expect(parse(raw)).resolves.toEqual({ eventId: 'WH-1', kind: 'other', raw: JSON.parse(raw) })
+    ['a refund', webhook('PAYMENT.CAPTURE.REFUNDED', { id: 'REFUND1', custom_id: 'order-1' })],
+    ['a capture without an order', webhook('PAYMENT.CAPTURE.COMPLETED', captured('COMPLETED'))],
+    ['an order without an ID', webhook('CHECKOUT.ORDER.APPROVED', { status: 'APPROVED' })],
+    ['another event', webhook('BILLING.SUBSCRIPTION.ACTIVATED', { id: 'I-SUB' })],
+    ['a subscription payment', webhook('PAYMENT.SALE.COMPLETED', { id: 'SALE1', billing_agreement_id: 'I-SUB', create_time: '2026-12-01T00:00:00Z', amount: { total: '12.50', currency: 'USD' } })],
+  ])('names no order for %s', async (_name, raw) => {
+    expect(paypalOrderId(await parse(raw))).toBeNull()
   })
 })
 
 describe('finishing a PayPal payment', () => {
-  it('books the money once when the return page and both webhooks finish it', async () => {
+  /** An app with one unpaid order, as in the README. */
+  function shop() {
     trustSignature()
     const { provider, posts } = paypal(order('APPROVED'), (server) => take(server))
     const booked = new Map<string, bigint>()
@@ -397,34 +398,40 @@ describe('finishing a PayPal payment', () => {
       } },
     } as unknown as LedgerDbBag
     const intentStore = { markIntentSettled: vi.fn(async () => {}) } as unknown as IntentStore
-    const finish = () => reconcileCharge('order-1', {
-      ...books, intentStore,
-      resolveChargeOutcome: async () => {
-        const result = await provider.captureOrder(asked)
-        return result.kind === 'settled' ? { settled: true, providerRef: result.providerRef, amount: result.amount, currency: result.currency } : null
-      },
-    })
+    const finish = async () => {
+      const result = await provider.captureOrder(asked)
+      if (result.kind !== 'settled') return result.kind
+      return reconcileCharge('order-1', { ...books, intentStore, resolveChargeOutcome: async () => ({ ...result, settled: true }) })
+    }
     const seen = new Set<string>()
     const dedupStore: DedupStore = {
       claim: async (id): Promise<WebhookClaim> => seen.has(id) ? 'processed' : 'won',
       markProcessed: async (id) => { seen.add(id) },
     }
-    const events: ProviderEvent[] = []
-    const deliver = (body: string) => ingestWebhook(
+    const deliver = (body: string, dispatch: (event: ProviderEvent) => Promise<void>) => ingestWebhook(
       new Request('https://shop.example/webhooks/paypal', { method: 'POST', headers: signed, body }),
-      { ...books, provider, dedupStore, dispatch: async (event) => {
-        events.push(event)
-        if (event.kind === 'other') await finish()
-      } },
+      { ...books, provider, dedupStore, dispatch },
     )
+    return { finish, deliver, booked, posts, writes: () => writes }
+  }
 
+  it('books the money once when the return page and both webhooks finish it', async () => {
+    const { finish, deliver, booked, posts, writes } = shop()
+    const dispatch = async (event: ProviderEvent) => { if (paypalOrderId(event) === asked.providerRef) await finish() }
     await expect(finish()).resolves.toBe('settled')
-    expect((await deliver(webhook('CHECKOUT.ORDER.APPROVED', { id: 'ORDER1' }, 'WH-APPROVED'))).status).toBe(200)
-    expect((await deliver(capturedEvent())).status).toBe(200)
-
+    expect((await deliver(webhook('CHECKOUT.ORDER.APPROVED', { id: 'ORDER1' }, 'WH-APPROVED'), dispatch)).status).toBe(200)
+    expect((await deliver(captureEvent('COMPLETED'), dispatch)).status).toBe(200)
     expect(posts()).toHaveLength(1)
-    expect(writes).toBe(3)
+    expect(writes()).toBe(3)
     expect([...booked]).toEqual([['charge:order-1', 1250n]])
-    expect(events.map((event) => event.kind)).toEqual(['other', 'settlement'])
+  })
+
+  it.each([['0.01', 'USD'], ['12.50', 'EUR']])('compares amount and currency before it books: %s %s', async (value, currency) => {
+    const { finish, deliver, booked } = shop()
+    const response = await deliver(captureEvent('COMPLETED', { amount: money(value, currency) }, 'ORDER2'), async () => {})
+    expect(response.status).toBe(200)
+    expect([...booked]).toEqual([])
+    await expect(finish()).resolves.toBe('settled')
+    expect([...booked]).toEqual([['charge:order-1', 1250n]])
   })
 })
