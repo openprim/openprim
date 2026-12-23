@@ -7,8 +7,8 @@ More on the package page: [openprim.net/packages/billing](https://openprim.net/p
 A PayPal payment has two steps. The buyer approves it on PayPal's site, then you take the money with `captureOrder`.
 
 ```ts
-import { ingestWebhook, reconcileCharge, settleCharge } from '@openprim/billing'
-import { PaypalProvider, type PaypalWebhookEvent } from '@openprim/billing/paypal'
+import { ingestWebhook, isChargeFailedError, reconcileCharge, settleCharge } from '@openprim/billing'
+import { paypalOrderId, PaypalProvider } from '@openprim/billing/paypal'
 
 const paypal = new PaypalProvider({ clientId, clientSecret, webhookId })
 
@@ -29,14 +29,18 @@ export async function startPayment(order: Order) {
   return result.clientSecret
 }
 
-// 2. PayPal sends the buyer back to returnUrl. Take the money and book it.
+// 2. PayPal sends the buyer back to returnUrl. Take the money, book it and mark the order paid.
 export async function finishPayment(order: Order) {
   const result = await paypal.captureOrder({
     chargeKey: order.id,
-    providerRef: order.paypalId,
+    providerRef: order.paypalId, // the ID you saved in step 1
     amount: order.total,
     currency: order.currency,
+  }).catch((error: unknown) => {
+    if (isChargeFailedError(error)) return { kind: 'failed' as const }
+    throw error
   })
+  if (result.kind === 'failed') await orders.markFailed(order.id)
   if (result.kind === 'settled') {
     await reconcileCharge(order.id, {
       intentStore, ledger, db,
@@ -52,12 +56,9 @@ export function paypalWebhook(request: Request) {
   return ingestWebhook(request, {
     provider: paypal, dedupStore, ledger, db,
     dispatch: async (event) => {
-      if (event.kind === 'settlement') await orders.markPaid(event.chargeKey)
-      if (event.kind !== 'other') return
-      const { event_type, resource } = event.raw as PaypalWebhookEvent
-      if (event_type === 'CHECKOUT.ORDER.APPROVED') {
-        await finishPayment(await orders.findByPaypalId(String(resource?.id)))
-      }
+      const paypalId = paypalOrderId(event)
+      const order = paypalId && (await orders.findByPaypalId(paypalId))
+      if (order) await finishPayment(order)
     },
   })
 }
@@ -70,8 +71,9 @@ export async function finishOpenPayments() {
 }
 ```
 
-You can call `captureOrder` as often as you like, from all three places at once. PayPal takes the money once, and every
-call returns that same payment. It returns one of these:
+`captureOrder` compares the amount and currency with your order before it takes the money, and again before it reports
+`settled`. You can call it as often as you like, from all three places at once. PayPal takes the money once, and every call
+returns that same payment. It returns one of these:
 
 - `settled`: the money is yours, in the amount and currency you asked for. Keep `providerRef`, it's the
   `providerChargeId` for a refund.
@@ -85,9 +87,9 @@ Subscribe your webhook to these events at PayPal:
 | Event | What to do |
 | --- | --- |
 | `CHECKOUT.ORDER.APPROVED` | Call `captureOrder`. You have three hours unless your PayPal account says otherwise. |
-| `PAYMENT.CAPTURE.COMPLETED` | Mark the order paid. `ingestWebhook` has booked the money already. |
-| `PAYMENT.CAPTURE.DENIED` | Arrives as `other`. Tell the buyer that the payment failed. |
-| `CHECKOUT.PAYMENT-APPROVAL.REVERSED` | Arrives as `other`. The approval ran out, so start a new payment. |
+| `PAYMENT.CAPTURE.COMPLETED` | Call `captureOrder`. Mark the order paid when it returns `settled`, because it compares amount and currency. |
+| `PAYMENT.CAPTURE.DENIED` | Call `captureOrder`. It throws the error that `isChargeFailedError` recognizes. |
+| `CHECKOUT.PAYMENT-APPROVAL.REVERSED` | The approval ran out, so start a new payment. |
 
 ## Morning
 
@@ -101,6 +103,8 @@ On `requires_redirect`, navigate the buyer to `redirectUrl`; do not mark the ord
 Configure Morning's `payment/received` webhook to reach the host endpoint, preserving the
 raw body and all `x-webhook-*` headers. Feed it through `ingestWebhook`; the authenticated
 settlement webhook recovers `chargeKey` and is the only path that confirms settlement.
+Pass `settlementPreflight` to `ingestWebhook` and return `'reject'` when `event.amount` or
+`event.currency` differs from your order. It runs before anything is booked.
 Morning creates the paid document automatically, so `emitsInvoiceOnCharge` is `true`.
 
 Morning has no documented refund API. Catch `isUnsupportedOperation(error)` and show a

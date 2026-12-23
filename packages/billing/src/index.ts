@@ -476,6 +476,10 @@ export async function refundCharge<S extends Schema>(
  */
 export type WebhookDispatch = (event: ProviderEvent) => Promise<void>
 
+/**
+ * Runs before a settlement is booked. Compare `event.amount` and `event.currency` with the order that `event.chargeKey` names.
+ * `'reject'` books nothing and skips `dispatch`, and a later settlement of the same charge is booked as usual.
+ */
 export type SettlementPreflight = (
   event: Extract<ProviderEvent, { kind: 'settlement' }>,
 ) => Promise<'accept' | 'reject'>

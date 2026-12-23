@@ -260,12 +260,6 @@ export function buildSubscriptionCreateBody(input: CreateSubscriptionInput) {
   }
 }
 
-/** The charge that a capture belongs to, or null when `charge` did not make its order. */
-export function captureChargeKey(capture: Record<string, unknown>): string | null {
-  const { custom_id: key, invoice_id: invoice } = capture
-  return typeof key === 'string' && key === invoice && GENERIC_PAYPAL_CHARGE_KEY.test(key) ? key : null
-}
-
 function webAddress(value: unknown, field: string): string {
   if (typeof value === 'string' && URL.canParse(value) && /^https?:$/.test(new URL(value).protocol)) return value
   throw new InvalidRequestError(`PayPal charge requires ${field} to be a complete web address`, { field })

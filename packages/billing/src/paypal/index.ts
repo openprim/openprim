@@ -121,8 +121,9 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
   }
 
   /**
-   * Takes the money of an order that `charge` made and the buyer approved. Call it from the return page and on the
-   * CHECKOUT.ORDER.APPROVED webhook, as often as needed: PayPal captures an order once, and a repeated call returns that payment.
+   * Takes the money of an order that `charge` made and the buyer approved. Pass the `providerRef` you saved from `charge`.
+   * Call it from the return page and on the webhooks that `paypalOrderId` recognizes, as often as needed: PayPal captures an
+   * order once, and a repeated call returns that payment.
    * - `settled`: the money is taken, and its amount and currency are the ones asked for. `providerRef` is the capture ID,
    *   the `providerChargeId` of a refund.
    * - `requires_client_action`: the buyer has not approved, or has to choose another way to pay. Send them to `clientSecret`.
@@ -259,6 +260,7 @@ export class PaypalProvider implements PaymentProvider, SubscriptionProvider, Pa
   }
 }
 
+export { paypalOrderId } from './webhook.js'
 export type { PaypalCaptureRequest, PaypalCaptureResult } from './order-capture.js'
 export type {
   PaypalCapture,

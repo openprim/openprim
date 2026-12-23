@@ -10,7 +10,7 @@ import {
   PaypalPayloadError,
 } from './types.js'
 
-/** The charge to collect: what was passed to `charge`, and the order ID it returned as `providerRef`. */
+/** The charge to collect: what you passed to `charge`, and the order ID you saved from its `providerRef`. */
 export type PaypalCaptureRequest = Pick<ChargeRequest, 'chargeKey' | 'amount' | 'currency'> & { providerRef: string }
 
 export type PaypalCaptureResult =
@@ -45,7 +45,7 @@ export async function captureApprovedOrder(
     throw new InvalidRequestError('providerRef must be a PayPal order ID', { field: 'providerRef' })
   }
 
-  // Read first. The order ID may come from the return address, where a buyer can put the ID of a cheaper order.
+  // Read first: compare key, amount and currency before the money moves.
   const order = await client.getOrder(asked.providerRef)
   assertAskedOrder(order, asked)
   const known = readCaptures(order, asked)
