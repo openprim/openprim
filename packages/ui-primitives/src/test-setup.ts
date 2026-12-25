@@ -32,9 +32,11 @@ if (typeof HTMLCanvasElement !== 'undefined') {
     value: () => null,
   })
 }
-// jsdom never lays out elements — its own offsetWidth/offsetHeight getters
+// jsdom never lays out elements — its own offset and client size getters
 // always report 0 — @tanstack/react-virtual reads these synchronously to
-// size its scroll viewport and would compute an empty visible range without
-// this shim (deliberately overrides jsdom's own always-0 accessor).
-Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, value: 500 })
-Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, value: 500 })
+// size its scroll viewport (offset sizes up to 3.14, client sizes in 3.15)
+// and would compute an empty visible range without this shim (deliberately
+// overrides jsdom's own always-0 accessors).
+for (const size of ['offsetHeight', 'offsetWidth', 'clientHeight', 'clientWidth']) {
+  Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 500 })
+}
