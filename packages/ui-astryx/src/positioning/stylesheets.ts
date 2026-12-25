@@ -146,8 +146,8 @@ export class AnchorDeclarationIndex {
         .then(css => {
           collectAnchorDeclarations(css, this.#declarations)
         })
-        // A stylesheet that cannot be re-read only loses its anchor-size() values; positions
-        // still work. Nothing to report to the page.
+        // Without the text of a stylesheet, a layer keeps the browser's own place and size for
+        // what that stylesheet declares. Nothing to report to the page.
         .catch(() => undefined)
         .finally(() => this.#pending.delete(task))
       this.#pending.add(task)

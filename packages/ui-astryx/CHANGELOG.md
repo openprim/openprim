@@ -1,5 +1,11 @@
 # @openprim/ui-astryx
 
+## 0.1.2
+
+### Patch Changes
+
+- `installAnchorPositioningFallback` works with Astryx 0.7. In Firefox before 147 and Safari before 26, lists and menus opened at the wrong edge on right-to-left pages, and did not open upwards at the bottom of the window.
+
 ## 0.1.1
 
 ### Patch Changes

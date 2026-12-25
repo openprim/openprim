@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { anchorPositioningSupport, installAnchorPositioningFallback } from './index'
-import { candidateAreas, parsePositionArea, placeLayer, type Rect } from './area'
+import { areaFromInsets, candidateAreas, parsePositionArea, placeLayer, type Rect } from './area'
 import { resolveAnchorFunctions } from './functions'
 import { collectAnchorDeclarations } from './stylesheets'
 
@@ -105,6 +105,39 @@ describe('installAnchorPositioningFallback', () => {
     trigger.remove()
     layer.remove()
   })
+
+  it('places a layer from the insets in the stylesheet of Astryx 0.7: right-to-left, and flipped at the bottom', async () => {
+    const sheet = document.createElement('style')
+    sheet.textContent = '.xtop{top:calc(anchor(outside) - var(--lift,0px))}.xstart{inset-inline-start:max(16px,anchor(inside))}'
+    document.head.append(sheet)
+    const dispose = installAnchorPositioningFallback({ document })
+    const trigger = document.createElement('button')
+    const layer = document.createElement('div')
+    Object.assign(trigger.style, { anchorName: '--astryx-layer-r3' })
+    Object.assign(layer.style, { positionAnchor: '--astryx-layer-r3', positionTryFallbacks: 'flip-block, flip-inline, flip-block flip-inline, --astryx-layer-slide-below-same', direction: 'rtl' })
+    layer.className = 'xtop xstart'
+    layer.setAttribute('popover', 'manual')
+    document.body.append(trigger, layer)
+    let top = 100
+    trigger.getBoundingClientRect = () => DOMRect.fromRect({ x: 300, y: top, width: 200, height: 32 })
+    layer.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 240, height: 180 })
+    const matches = layer.matches.bind(layer)
+    vi.spyOn(layer, 'matches').mockImplementation((selector: string) => selector === ':popover-open' || matches(selector))
+    const open = () => layer.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }))
+    open()
+    expect(layer.style.left).toBe('260px')
+    expect(layer.style.top).toBe('132px')
+    const write = vi.spyOn(layer.style, 'setProperty')
+    open()
+    expect(write).not.toHaveBeenCalled()
+    top = window.innerHeight - 40
+    open()
+    expect(layer.style.top).toBe(`${top - 180}px`)
+    dispose()
+    trigger.remove()
+    layer.remove()
+    sheet.remove()
+  })
 })
 
 describe('position-area geometry', () => {
@@ -118,6 +151,19 @@ describe('position-area geometry', () => {
     expect(parsePositionArea('start end', 'rtl')).toEqual({ x: 'start', y: 'start' })
     expect(parsePositionArea('top bottom', 'ltr')).toBeNull()
     expect(parsePositionArea('anchor-center', 'ltr')).toBeNull()
+  })
+
+  it('reads the area from the insets Astryx 0.7 writes', () => {
+    const below = { property: 'top', value: 'calc(anchor(outside) - var(--_astryx-layer-lift,0px))' }
+    const above = { property: 'bottom', value: 'calc(anchor(outside) + var(--_astryx-layer-lift,0px))' }
+    const start = { property: 'inset-inline-start', value: 'max(16px,anchor(inside))' }
+    const end = { property: 'inset-inline-end', value: 'anchor(inside)' }
+    expect(areaFromInsets([below, start], 'ltr')).toEqual({ x: 'span-end', y: 'end' })
+    expect(areaFromInsets([below, start], 'rtl')).toEqual({ x: 'span-start', y: 'end' })
+    expect(areaFromInsets([above, end], 'ltr')).toEqual({ x: 'span-start', y: 'start' })
+    expect(areaFromInsets([above], 'ltr')).toEqual({ x: 'center', y: 'start' })
+    expect(areaFromInsets([{ property: 'inset-inline-end', value: 'anchor(outside)' }], 'ltr')).toEqual({ x: 'start', y: 'center' })
+    expect(areaFromInsets([{ property: 'min-width', value: 'anchor-size(width)' }, start], 'ltr')).toBeNull()
   })
 
   it('places below and aligned to the start edge, with the offset margin as the gap', () => {

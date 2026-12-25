@@ -1703,7 +1703,7 @@
       ]
     },
     "@openprim/ui-astryx": {
-      "version": "0.1.1",
+      "version": "0.1.2",
       "directory": "packages/ui-astryx",
       "description": "The React components of Astryx, such as buttons, inputs and menus, for apps that also have visitors with an older Firefox or Safari.",
       "deps": [],

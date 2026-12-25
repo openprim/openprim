@@ -3,6 +3,7 @@
 // Why: Astryx places every context layer with CSS anchor positioning that it writes from
 // JavaScript as inline styles (`anchor-name` on the trigger; `position-anchor`, `position-area`
 // and `position-try-fallbacks` on the popover) and sizes some layers with `anchor-size()`.
+// Astryx 0.7 has `anchor()` insets in its stylesheet instead of the inline `position-area`.
 // Browsers without anchor positioning (Firefox before 147, Safari before 26) drop all of it, and
 // the popover opens at the top-left corner of the window. Build-time CSS checks cannot see inline styles set by scripts.
 //
@@ -16,7 +17,7 @@
 //
 //   import { installAnchorPositioningFallback } from '@openprim/ui-astryx'
 //   installAnchorPositioningFallback()
-import { candidateAreas, parsePositionArea, placeLayer, type Rect } from './area'
+import { areaFromInsets, candidateAreas, isInset, parsePositionArea, placeLayer, type Rect } from './area'
 import { AnchorDeclarationIndex, type AnchorDeclaration } from './stylesheets'
 import { px, resolveAnchorFunctions, type Direction } from './functions'
 
@@ -263,11 +264,19 @@ function startFallback(doc: Document, view: View, support: AnchorPositioningSupp
       return anchor.getBoundingClientRect()
     }
 
-    // 1. Stylesheet declarations the browser dropped (`min-width: anchor-size(width)`, ...).
     const only = { anchor: !support.position, size: !support.size }
     const declarations: readonly AnchorDeclaration[] = index.declarationsFor(element)
+    const areaValue = inlineValue(element, 'positionArea', 'position-area')
+    const fallbacks = inlineValue(element, 'positionTryFallbacks', 'position-try-fallbacks') || inlineValue(element, 'positionTryOptions', 'position-try-options')
+    // Astryx 0.7 writes no area. Its insets describe one, unless the component places the layer
+    // itself: then there are no fallbacks, and step 1 resolves the insets as they are.
+    const base = areaValue ? parsePositionArea(areaValue, direction) : fallbacks ? areaFromInsets(declarations, direction) : null
+    const placesInsets = !support.position && base !== null && defaultName !== null && anchorFor(null) !== null
+
+    // 1. Stylesheet declarations the browser dropped (`min-width: anchor-size(width)`, ...).
     const resolvedByProperty = new Map<string, string>()
     for (const { property, value } of declarations) {
+      if (placesInsets && isInset(property)) continue
       const resolved = resolveAnchorFunctions(value, { property, direction, viewport: viewport(), anchorFor }, only)
       // Several declarations of one property are progressive enhancement: like the browser,
       // keep the last one it can parse.
@@ -275,14 +284,11 @@ function startFallback(doc: Document, view: View, support: AnchorPositioningSupp
     }
     for (const [property, value] of resolvedByProperty) setStyle(element, property, value)
 
-    // 2. The inline position-area placement.
+    // 2. The placement next to the anchor.
     tracked.lastAnchorBoxes = anchorBoxes(tracked)
     if (support.position || !defaultName) return
-    const areaValue = inlineValue(element, 'positionArea', 'position-area')
-    const base = areaValue ? parsePositionArea(areaValue, direction) : null
     const anchorRect = anchorFor(null)
     if (!base || !anchorRect) return
-    const fallbacks = inlineValue(element, 'positionTryFallbacks', 'position-try-fallbacks') || inlineValue(element, 'positionTryOptions', 'position-try-options')
     // Measure where the layer is now. On first open that is the popover's initial box (inset 0,
     // the whole viewport available); later passes measure the placed box, so the style only
     // changes when the anchor, the layer or the viewport moved.

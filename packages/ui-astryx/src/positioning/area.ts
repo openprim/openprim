@@ -117,6 +117,41 @@ export function parsePositionArea(value: string, direction: 'ltr' | 'rtl'): Area
   return { x: inline(x), y: y.track }
 }
 
+const INSETS: Record<string, { readonly axis: 'x' | 'y'; readonly edge: 'start' | 'end'; readonly logical?: true }> = {
+  top: { axis: 'y', edge: 'start' },
+  bottom: { axis: 'y', edge: 'end' },
+  'inset-block-start': { axis: 'y', edge: 'start' },
+  'inset-block-end': { axis: 'y', edge: 'end' },
+  left: { axis: 'x', edge: 'start' },
+  right: { axis: 'x', edge: 'end' },
+  'inset-inline-start': { axis: 'x', edge: 'start', logical: true },
+  'inset-inline-end': { axis: 'x', edge: 'end', logical: true },
+}
+
+/** Whether a property is one of the insets `areaFromInsets` reads. */
+export function isInset(property: string): boolean {
+  return property in INSETS
+}
+
+/**
+ * The area that `anchor(inside)` and `anchor(outside)` insets describe, as Astryx 0.7 writes them:
+ * `outside` puts the layer beside the anchor, `inside` lines up one edge, and an axis without
+ * `anchor()` is centered on the anchor. Returns null when no inset uses `outside`.
+ */
+export function areaFromInsets(declarations: readonly { readonly property: string; readonly value: string }[], direction: 'ltr' | 'rtl'): Area | null {
+  const area: { x: Track; y: Track } = { x: 'center', y: 'center' }
+  let beside = false
+  for (const { property, value } of declarations) {
+    const inset = INSETS[property]
+    const side = /(?<![\w-])anchor\(\s*(inside|outside)\s*\)/i.exec(value)?.[1]?.toLowerCase()
+    if (!inset || !side) continue
+    if (side === 'outside') beside = true
+    const track: Track = side === 'outside' ? (inset.edge === 'start' ? 'end' : 'start') : inset.edge === 'start' ? 'span-end' : 'span-start'
+    area[inset.axis] = inset.logical && direction === 'rtl' ? MIRROR[track] : track
+  }
+  return beside ? area : null
+}
+
 /** Split a comma list at top level (commas inside parentheses stay put). */
 function splitTopLevel(value: string): string[] {
   const parts: string[] = []
