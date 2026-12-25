@@ -14,6 +14,11 @@ overrides:
   "@types/node": 22.20.1
   # db also tests postgres 4. All packages need the same copy of drizzle-orm, or its types do not match.
   drizzle-orm>postgres: ^3.4.9
+  # Cloudflare's local test tools ask for exact older versions with a security hole.
+  sharp: ^0.35.6
+  "@cloudflare/vitest-pool-workers>zod": ^4.6.7
+  # drizzle-kit brings an old esbuild with a security hole.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.12
 
 # Single source of truth for shared dependency versions.
 # Referenced as "catalog:" in each package.json. pnpm replaces catalog:/workspace:
@@ -29,7 +34,7 @@ catalog:
   "@typescript/native": npm:typescript@^7.0.2
   typescript: npm:@typescript/typescript6@^6.0.2
   tsdown: ^0.23.10
-  vitest: ^4.1.11
+  vitest: ^4.1.12
   astro: ^7.2.4
   "@astrojs/react": ^6.0.4
   "@playwright/test": 1.66.1
