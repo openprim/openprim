@@ -26,11 +26,11 @@ catalog:
   # once the embedded-language ecosystem supports the TS7 API.
   "@typescript/native": npm:typescript@^7.0.2
   typescript: npm:@typescript/typescript6@^6.0.2
-  tsdown: ^0.22.14
+  tsdown: ^0.23.10
   vitest: ^4.1.11
   astro: ^7.2.4
   "@astrojs/react": ^6.0.4
-  "@playwright/test": 1.62.1
+  "@playwright/test": 1.66.1
   esbuild: ^0.28.2
   turbo: ^2.10.11
   "@turbo/gen": ^2.10.11
@@ -74,7 +74,7 @@ catalog:
   "@testing-library/jest-dom": ^7.0.1
   "@stripe/stripe-js": ^9.13.0
   "@stripe/react-stripe-js": ^6.8.1
-  "@cloudflare/vitest-pool-workers": ^0.22.0
+  "@cloudflare/vitest-pool-workers": ^0.23.0
 
 allowBuilds:
   "@astryxdesign/core": true
