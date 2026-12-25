@@ -42,4 +42,4 @@ Build it and publish it by hand from a private checkout before its commit is pub
 
 [Dependabot](.github/dependabot.yml) opens one pull request a week for minor and patch updates of npm packages. It merges itself when the checks pass, and the next push to `main` checks the result again.
 
-Major versions, updates of GitHub Actions and the packages under `exclude-patterns` wait for a person. Add a Changeset when one of them changes the `dependencies` or `peerDependencies` of a published package. When you give a published package an exact or 0.x range, add it to `exclude-patterns`.
+Major versions, updates of GitHub Actions and the packages under `exclude-patterns` wait for a person. Add a Changeset when one of them changes the `dependencies` or `peerDependencies` of a published package. When you give a published package a dependency with an exact or 0.x range, or build a dependency into it, add that dependency to `exclude-patterns`.
