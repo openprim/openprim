@@ -20,7 +20,7 @@ overrides:
 # with the concrete range on publish/pack, so external consumers never see the literal.
 catalog:
   '@better-auth/oauth-provider': 1.7.32
-  openid-client: 6.8.8
+  openid-client: 6.9.1
   "@types/node": ^22.20.1
   # Transitional split: TS7 supplies the CLI (`tsc`), while the module name
   # `typescript` stays on the TS6 compatibility API for Astro/tsdown and other
