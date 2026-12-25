@@ -1,7 +1,7 @@
 dist/template.js contains code from the packages below.
 
 --------------------------------------------------------------------------------
-parse5 8.0.1, MIT, https://github.com/inikulin/parse5
+parse5 8.1.1, MIT, https://github.com/inikulin/parse5
 --------------------------------------------------------------------------------
 
 Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
@@ -25,7 +25,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-entities 8.0.0, BSD-2-Clause, https://github.com/fb55/entities
+entities 9.0.0, BSD-2-Clause, https://github.com/fb55/entities
 --------------------------------------------------------------------------------
 
 Copyright (c) Felix Böhm

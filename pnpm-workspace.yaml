@@ -6,8 +6,10 @@ packages:
 # Transitive-dependency security pins (CVE floor). pnpm 9 reads overrides ONLY here —
 # the old package.json "pnpm.overrides" field is silently ignored, so the pins must live in this file.
 overrides:
-  undici: ^8.10.0
-  ws: ^8.21.3
+  undici: ^8.12.2
+  ws: ^8.23.0
+  cross-spawn: ^7.1.1
+  vite: ^8.4.0
   form-data: ^4.0.6
   "@types/node": 22.20.1
 
@@ -15,7 +17,7 @@ overrides:
 # Referenced as "catalog:" in each package.json. pnpm replaces catalog:/workspace:
 # with the concrete range on publish/pack, so external consumers never see the literal.
 catalog:
-  '@better-auth/oauth-provider': 1.7.4
+  '@better-auth/oauth-provider': 1.7.32
   openid-client: 6.8.8
   "@types/node": ^22.20.1
   # Transitional split: TS7 supplies the CLI (`tsc`), while the module name
@@ -50,7 +52,7 @@ catalog:
   resend: ^6.20.0
   postmark: ^5.1.0
   "@aws-sdk/client-sesv2": ^3.1114.0
-  "better-auth": ^1.7.4
+  "better-auth": ^1.7.32
   "@radix-ui/react-avatar": ^1.2.6
   "@radix-ui/react-checkbox": ^1.3.11
   "@radix-ui/react-dialog": ^1.1.23
