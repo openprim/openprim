@@ -70,6 +70,9 @@ Thumbs.db
 .worktrees/
 
 # Local notes and work artifacts
+# Plans and specs are private: branch `plans` of the maintainers' private repository.
+/docs/plans/
+/docs/specs/
 .provenance/
 # slopgate runtime telemetry
 .slopgate/stats.jsonl

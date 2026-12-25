@@ -138,7 +138,7 @@ message "API key not valid") is an `AuthError`. Every error carries `failure` (`
 `permission_denied`, `billing`, `quota`, `rate_limit`, `model_not_found`, `blocked`, `invalid_response` and more), the HTTP status,
 Google's status word and `ErrorInfo` reason, each from a closed list (`PROVIDER_STATUSES`, `PROVIDER_DETAIL_REASONS`, else
 `OTHER`), never Google's message, which can repeat the prompt, and never the key (`providerFailureOf`); the
-class still follows the HTTP status. The rules are in `docs/specs/2026-12-11-ai-provider-failure-reasons.md`. The text call
+class still follows the HTTP status. The text call
 `call` rejects a reply with no text that the safety filters blocked (`GenerationResponseError`, `blocked`). The adapter is also tested inside workerd. Response bodies
 are bounded at 16 MiB. The HTTP conformance fixture exercises the actual default
 transport with fake network, including cancellation during mapping/body reads,
@@ -149,8 +149,8 @@ The optional structural client seam remains available for controlled consumer te
 key in a header, `pageSize=1000`, following `nextPageToken` for at most 20 pages, and returns
 the models whose `supportedGenerationMethods` include `generateContent`. When the 20th page
 still names a next page it rejects with `ModelListTruncatedError` (guard
-`isModelListTruncatedError`) rather than return a partial list. Its other errors, the
-filtering and the label rule are in `docs/specs/2026-12-10-ai-google-model-list-boundaries.md`.
+`isModelListTruncatedError`) rather than return a partial list. The label is the model's display
+name, or its id when that name is blank or longer than 200 characters.
 Each model carries `output` (`'text' | 'image' | 'audio' | 'other' | 'unknown'`) and
 `systemInstruction` (`'yes' | 'no' | 'unknown'`), set best effort by `classifyGoogleModel` from rules on
 its id, display name and description (TTS, image, live audio, robotics, computer-use and decision models
