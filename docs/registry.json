@@ -111,7 +111,7 @@
       ]
     },
     "@openprim/auth": {
-      "version": "0.8.1",
+      "version": "0.8.2",
       "directory": "packages/auth",
       "description": "Authentication for TypeScript apps in your own database: sign-in, sessions, password reset and API keys. Drizzle on Postgres or Cloudflare D1.",
       "deps": [
@@ -1899,7 +1899,7 @@
       ]
     },
     "@openprim/util": {
-      "version": "0.8.1",
+      "version": "0.8.2",
       "directory": "packages/util",
       "description": "Small TypeScript helpers for web apps: encryption, CSRF, rate limits per visitor, health checks and config.",
       "deps": [],

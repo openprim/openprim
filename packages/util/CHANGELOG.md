@@ -1,5 +1,11 @@
 # @openprim/util
 
+## 0.8.2
+
+### Patch Changes
+
+- 5a5b087: The HTML parser in `@openprim/util/template` is now parse5 8.1.1. In older versions, crafted HTML could keep the process busy for a long time.
+
 ## 0.8.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @openprim/auth
 
+## 0.8.2
+
+### Patch Changes
+
+- 5a5b087: Needs `better-auth` 1.7.32 or later and `@better-auth/oauth-provider` 1.7.32. Older versions let an attacker sign in as another user through OAuth state or the OAuth proxy, and claim a phone number that nobody verified.
+- Updated dependencies [5a5b087]
+  - @openprim/util@0.8.2
+
 ## 0.8.1
 
 ### Patch Changes
