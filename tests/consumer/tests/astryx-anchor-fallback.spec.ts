@@ -75,8 +75,7 @@ const placementChecks: Record<string, PlacementCheck> = {
     near(overlay.layer!.left, overlay.trigger.left, `${engine} overlay: layer left`)
     expect(overlay.layer!.width, `${engine} overlay: at least trigger-wide (anchor-size)`).toBeGreaterThanOrEqual(overlay.trigger.width - 1)
     near(overlay.selected!.top + overlay.selected!.height / 2, overlay.trigger.top + overlay.trigger.height / 2, `${engine} overlay: selected option over the trigger`, 8)
-    // Astryx 0.7 subtracts its own lift from the offset: `calc(280px - var(…))`.
-    if (fallbackActive) expect(overlay.layerInlineTop, `${engine}: fallback wrote the offset`).toMatch(/^(calc\()?-?[\d.]+px/)
+    if (fallbackActive) expect(overlay.layerInlineTop, `${engine}: fallback wrote the offset`).toMatch(/px$/)
     else expect(overlay.layerInlineTop, `${engine}: native anchor positioning, fallback idle`).toBe('')
     await close(page)
   },
