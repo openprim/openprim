@@ -22,8 +22,8 @@
     "check:ui-logical-classes": "ast-grep scan --rule .slopgate/rules/ast/openprim-ui-logical-classes.yml packages/ui-primitives/src packages/ui-editor/src && ast-grep scan --rule .slopgate/rules/ast/openprim-ui-logical-classes-ts.yml packages/ui-primitives/src packages/ui-editor/src"
   },
   "devDependencies": {
-    "@alexcodeplace/slopgate": "0.3.3",
-    "@ast-grep/cli": "0.45.1",
+    "@alexcodeplace/slopgate": "0.3.4",
+    "@ast-grep/cli": "0.51.4",
     "@changesets/cli": "^3.0.1",
     "@electric-sql/pglite": "catalog:",
     "@embedded-postgres/linux-x64": "18.4.0-beta.17",
