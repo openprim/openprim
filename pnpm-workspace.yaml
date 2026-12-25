@@ -15,7 +15,7 @@ overrides:
 # Referenced as "catalog:" in each package.json. pnpm replaces catalog:/workspace:
 # with the concrete range on publish/pack, so external consumers never see the literal.
 catalog:
-  '@better-auth/oauth-provider': 1.7.4
+  '@better-auth/oauth-provider': 1.7.30
   openid-client: 6.8.8
   "@types/node": ^22.20.1
   # Transitional split: TS7 supplies the CLI (`tsc`), while the module name
