@@ -1780,9 +1780,15 @@
         "react-dom",
         "tailwindcss"
       ],
+      "optional_peers": [
+        "tailwindcss"
+      ],
       "subpaths": [
         {
           "name": "."
+        },
+        {
+          "name": "ready.css"
         },
         {
           "name": "styles.css"
