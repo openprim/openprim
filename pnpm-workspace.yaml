@@ -13,7 +13,7 @@ overrides:
   form-data: ^4.0.6
   "@types/node": 22.20.1
   # db also tests postgres 4. All packages need the same copy of drizzle-orm, or its types do not match.
-  drizzle-orm>postgres: ^3.4.9
+  drizzle-orm>postgres: ^4.3.0
   # Cloudflare's local test tools ask for exact older versions with a security hole.
   sharp: ^0.35.6
   "@cloudflare/vitest-pool-workers>zod": ^4.6.7
@@ -51,7 +51,7 @@ catalog:
   zustand: ^5.0.15
   drizzle-orm: ^0.45.2
   "@neondatabase/serverless": ^1.1.0
-  postgres: ^3.4.9
+  postgres: ^4.3.0
   "@electric-sql/pglite": ^0.6.3
   "@standard-schema/spec": ^1.1.0
   "@cloudflare/workers-types": ^5.20260820.1
