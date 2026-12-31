@@ -34,7 +34,7 @@ catalog:
   "@typescript/native": npm:typescript@^7.0.2
   typescript: npm:@typescript/typescript6@^6.0.2
   tsdown: ^0.23.10
-  vitest: ^4.1.12
+  vitest: ^5.1.2
   astro: ^7.2.4
   "@astrojs/react": ^6.0.4
   "@playwright/test": 1.66.1
