@@ -1382,9 +1382,9 @@
       ]
     },
     "@openprim/notifications": {
-      "version": "0.6.2",
+      "version": "0.7.0",
       "directory": "packages/notifications",
-      "description": "In-app notifications, email and web push for TypeScript apps, with the inbox in your own Postgres or Cloudflare D1.",
+      "description": "In-app notifications, email, web push and Telegram for TypeScript apps, with the inbox in your own Postgres or Cloudflare D1.",
       "deps": [
         "@openprim/util"
       ],
@@ -1408,12 +1408,15 @@
           "name": "inbox"
         },
         {
+          "name": "telegram"
+        },
+        {
           "name": "webpush"
         }
       ]
     },
     "@openprim/notifications-react": {
-      "version": "0.3.3",
+      "version": "0.3.4",
       "directory": "packages/notifications-react",
       "description": "Notification bell and list for React, for in-app notifications from your own database.",
       "deps": [
@@ -1760,14 +1763,12 @@
         "@radix-ui/react-checkbox",
         "@radix-ui/react-dialog",
         "@radix-ui/react-direction",
-        "@radix-ui/react-dropdown-menu",
         "@radix-ui/react-radio-group",
         "@radix-ui/react-select",
         "@radix-ui/react-slot",
         "@radix-ui/react-switch",
         "@radix-ui/react-tabs",
         "@radix-ui/react-toast",
-        "@radix-ui/react-tooltip",
         "@tanstack/react-virtual",
         "class-variance-authority",
         "react-day-picker"
@@ -1777,9 +1778,15 @@
         "react-dom",
         "tailwindcss"
       ],
+      "optional_peers": [
+        "tailwindcss"
+      ],
       "subpaths": [
         {
           "name": "."
+        },
+        {
+          "name": "ready.css"
         },
         {
           "name": "styles.css"
