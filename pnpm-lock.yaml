@@ -23,7 +23,7 @@ catalogs:
       version: 5.20261217.1
     '@electric-sql/pglite':
       specifier: ^0.6.3
-      version: 0.6.3
+      version: 0.6.4
     '@neondatabase/serverless':
       specifier: ^1.1.0
       version: 1.2.2
@@ -187,7 +187,7 @@ importers:
         version: 3.2.0
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -316,7 +316,7 @@ importers:
         version: 0.31.11
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -353,7 +353,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
@@ -365,7 +365,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -460,7 +460,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
@@ -472,7 +472,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -491,10 +491,10 @@ importers:
     devDependencies:
       '@better-auth/oauth-provider':
         specifier: 'catalog:'
-        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -512,10 +512,10 @@ importers:
         version: 22.20.1
       better-auth:
         specifier: 'catalog:'
-        version: 1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1)))
+        version: 1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1)))
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       miniflare:
         specifier: 4.20260730.0
         version: 4.20260730.0(@types/node@22.20.1)
@@ -586,7 +586,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -613,7 +613,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -724,7 +724,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/ai':
         specifier: workspace:*
         version: link:../ai
@@ -739,7 +739,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -758,7 +758,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/commerce-catalog':
         specifier: workspace:*
         version: link:../commerce-catalog
@@ -773,7 +773,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -835,7 +835,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -853,7 +853,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -955,7 +955,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/commerce-cart':
         specifier: workspace:*
         version: link:../commerce-cart
@@ -976,7 +976,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1053,7 +1053,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -1071,7 +1071,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1096,7 +1096,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -1114,7 +1114,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1157,7 +1157,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@standard-schema/spec':
         specifier: 'catalog:'
         version: 1.1.0
@@ -1172,7 +1172,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -1280,7 +1280,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/tax':
         specifier: workspace:*
         version: link:../tax
@@ -1301,7 +1301,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1376,7 +1376,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -1394,7 +1394,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1422,7 +1422,7 @@ importers:
         version: 5.20261217.1
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
@@ -1434,7 +1434,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -1572,7 +1572,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1599,7 +1599,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1679,7 +1679,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@neondatabase/serverless':
         specifier: 'catalog:'
         version: 1.2.2
@@ -1697,7 +1697,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       esbuild:
         specifier: 'catalog:'
         version: 0.28.2
@@ -1731,7 +1731,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1755,7 +1755,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1783,7 +1783,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1804,7 +1804,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -1881,7 +1881,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -1896,7 +1896,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -1967,7 +1967,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
@@ -1979,7 +1979,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       esbuild:
         specifier: 'catalog:'
         version: 0.28.2
@@ -2029,7 +2029,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@embedded-postgres/linux-x64':
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2050,7 +2050,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2145,7 +2145,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2170,7 +2170,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -2188,7 +2188,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2213,13 +2213,13 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -2257,7 +2257,7 @@ importers:
         version: 5.20261217.1
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/tsdown-config':
         specifier: workspace:*
         version: link:../../tooling/tsdown-config
@@ -2269,7 +2269,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -2288,7 +2288,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -2306,7 +2306,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2414,7 +2414,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2491,7 +2491,7 @@ importers:
         version: 5.20261217.1
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@tooling/pg-template':
         specifier: workspace:^
         version: link:../../tooling/pg-template
@@ -2509,7 +2509,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2534,7 +2534,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -2552,7 +2552,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -2766,7 +2766,7 @@ importers:
         version: 5.20261217.1
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -2781,7 +2781,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       miniflare:
         specifier: ^4.20260730.0
         version: 4.20260730.0(@types/node@22.20.1)
@@ -2912,7 +2912,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -2933,7 +2933,7 @@ importers:
     devDependencies:
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/db':
         specifier: workspace:*
         version: link:../db
@@ -2951,7 +2951,7 @@ importers:
         version: 22.20.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -3252,7 +3252,7 @@ importers:
         version: 1.0.20
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@typescript/typescript6@6.0.2)(tsx@4.23.12)
@@ -3380,7 +3380,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       jsdom:
         specifier: 'catalog:'
         version: 30.0.1(@noble/hashes@2.2.0)
@@ -3426,7 +3426,7 @@ importers:
         version: 8.23.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       embedded-postgres:
         specifier: 18.4.0-beta.17
         version: 18.4.0-beta.17
@@ -3502,7 +3502,7 @@ importers:
         version: 5.20261217.1
       '@electric-sql/pglite':
         specifier: 'catalog:'
-        version: 0.6.3
+        version: 0.6.4
       '@openprim/affiliate':
         specifier: workspace:*
         version: link:../../packages/affiliate
@@ -3640,7 +3640,7 @@ importers:
         version: 19.3.0(@types/react@19.3.4)
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       miniflare:
         specifier: ^4.20260730.0
         version: 4.20260730.0(@types/node@22.20.1)
@@ -4444,8 +4444,8 @@ packages:
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
 
-  '@electric-sql/pglite@0.6.3':
-    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
+  '@electric-sql/pglite@0.6.4':
+    resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
 
   '@embedded-postgres/darwin-arm64@18.4.0-beta.17':
     resolution: {integrity: sha512-Kg1ZMNFzkVIJs3g4V2UYEc5X005km9rGinxFBH8R1sOU2Rblvz4pt2Uf93Pu8Rk273Ue9HIdrbMPpgUqwjUi0Q==}
@@ -9439,12 +9439,12 @@ snapshots:
       nanostores: 1.3.0
       zod: 4.6.7
 
-  '@better-auth/drizzle-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))':
+  '@better-auth/drizzle-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))':
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
     optionalDependencies:
-      drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+      drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
 
   '@better-auth/kysely-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(kysely@0.29.2)':
     dependencies:
@@ -9463,12 +9463,12 @@ snapshots:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
 
-  '@better-auth/oauth-provider@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/oauth-provider@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
       '@better-fetch/fetch': 1.3.3
-      better-auth: 1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1)))
+      better-auth: 1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1)))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.2.12
       zod: 4.6.7
@@ -9753,7 +9753,7 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@electric-sql/pglite@0.6.3': {}
+  '@electric-sql/pglite@0.6.4': {}
 
   '@embedded-postgres/darwin-arm64@18.4.0-beta.17':
     optional: true
@@ -11741,10 +11741,10 @@ snapshots:
 
   baseline-browser-mapping@2.11.40: {}
 
-  better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))):
+  better-auth@1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@22.20.1)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.4.6(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))):
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0)
-      '@better-auth/drizzle-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))
+      '@better-auth/drizzle-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9))
       '@better-auth/kysely-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(kysely@0.29.2)
       '@better-auth/memory-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
       '@better-auth/mongo-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
@@ -11763,7 +11763,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
       drizzle-kit: 0.31.11
-      drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
+      drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9)
       pg: 8.23.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -11974,10 +11974,10 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.12
 
-  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.3)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9):
+  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.2)(pg@8.23.1)(postgres@3.4.9):
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261217.1
-      '@electric-sql/pglite': 0.6.3
+      '@electric-sql/pglite': 0.6.4
       '@neondatabase/serverless': 1.2.2
       '@types/pg': 8.23.1
       kysely: 0.29.2
