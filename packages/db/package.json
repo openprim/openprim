@@ -134,7 +134,7 @@
     "@types/node": "22.20.1",
     "drizzle-orm": "catalog:",
     "esbuild": "catalog:",
-    "miniflare": "4.20260730.0",
+    "miniflare": "5.20261217.1",
     "postgres": "catalog:",
     "postgres-v4": "npm:postgres@^4.3.0",
     "tsdown": "catalog:",

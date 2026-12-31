@@ -86,7 +86,7 @@
     "@openprim/comments": "workspace:*",
     "@openprim/util": "workspace:*",
     "@electric-sql/pglite": "catalog:",
-    "miniflare": "^4.20260730.0",
+    "miniflare": "^5.20261217.1",
     "drizzle-orm": "catalog:",
     "@types/react": "catalog:",
     "@types/node": "22.20.1",
