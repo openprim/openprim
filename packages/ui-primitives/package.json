@@ -34,7 +34,8 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./styles.css"
+    "./styles.css": "./styles.css",
+    "./ready.css": "./dist/ready.css"
   },
   "files": [
     "dist",
@@ -75,14 +76,12 @@
     "@radix-ui/react-checkbox": "catalog:",
     "@radix-ui/react-dialog": "catalog:",
     "@radix-ui/react-direction": "catalog:",
-    "@radix-ui/react-dropdown-menu": "catalog:",
     "@radix-ui/react-radio-group": "catalog:",
     "@radix-ui/react-select": "catalog:",
     "@radix-ui/react-slot": "catalog:",
     "@radix-ui/react-switch": "catalog:",
     "@radix-ui/react-tabs": "catalog:",
     "@radix-ui/react-toast": "catalog:",
-    "@radix-ui/react-tooltip": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "class-variance-authority": "catalog:",
     "react-day-picker": "catalog:"
@@ -91,5 +90,10 @@
     "react": ">=18",
     "react-dom": ">=18",
     "tailwindcss": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
   }
 }

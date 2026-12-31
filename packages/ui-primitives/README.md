@@ -15,6 +15,10 @@ The styles are for [Tailwind](https://tailwindcss.com) 4. Add one line to the CS
 @import '@openprim/ui-primitives/styles.css';
 ```
 
+Without Tailwind, import `@openprim/ui-primitives/ready.css` in your CSS file instead. It holds the finished styles of all components, and the page gets their background, text color and font. Your headings, lists and buttons keep their looks.
+All your own rules win over it, also rules for plain elements. So put a reset such as `* { padding: 0 }` into `@layer base`, or it takes the padding of the components, too.
+The file also has classes with short names, such as `.flex` and `.hidden`. If your app uses the same names, check how they look.
+
 Everything comes from the main path, and your bundler takes only what you use:
 
 ```tsx
@@ -276,6 +280,25 @@ export function Island({ children }: { children: ReactNode }) {
 ```
 
 `useDirection` reads the current direction in a component.
+
+## On Preact
+
+The components also run on [Preact](https://preactjs.com) 11. Install it under the names of React. Nothing else changes, and there is one copy for all packages:
+
+```sh
+npm install @openprim/ui-primitives preact react@npm:@preact/compat react-dom@npm:@preact/compat
+```
+
+If you would rather set it in your bundler, one setting is enough. In Vite:
+
+```ts
+resolve: { alias: { react: 'preact/compat', 'react-dom': 'preact/compat' }, dedupe: ['preact'] }
+```
+
+Two things differ, and they come from Preact:
+
+- An `Input` shows every letter, also one that your `onValueChange` did not take over. React puts the old text back.
+- A press inside a dialog or a menu does not reach an `onClick` of the component around the `Dialog` or the `DropdownMenu`, because both stand elsewhere in the page.
 
 ## Next to it
 
