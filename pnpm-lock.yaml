@@ -67,8 +67,8 @@ catalogs:
       specifier: ^6.8.1
       version: 6.8.1
     '@stripe/stripe-js':
-      specifier: ^9.13.0
-      version: 9.13.0
+      specifier: ^10.5.1
+      version: 10.5.1
     '@tanstack/react-query':
       specifier: ^5.101.4
       version: 5.108.8
@@ -641,10 +641,10 @@ importers:
     devDependencies:
       '@stripe/react-stripe-js':
         specifier: 'catalog:'
-        version: 6.8.1(@stripe/stripe-js@9.13.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 6.8.1(@stripe/stripe-js@10.5.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@stripe/stripe-js':
         specifier: 'catalog:'
-        version: 9.13.0
+        version: 10.5.1
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6127,8 +6127,8 @@ packages:
       react: '>=16.8.0 <20.0.0'
       react-dom: '>=16.8.0 <20.0.0'
 
-  '@stripe/stripe-js@9.13.0':
-    resolution: {integrity: sha512-/0c72BUgzzVkVTlsw5uBn8x3waTdVJ/PZGfQ6jY1eu6K7olUPf4d9lgDPA9/0sIdsR8j7o3QIG8fOCO6ItcL7A==}
+  '@stripe/stripe-js@10.5.1':
+    resolution: {integrity: sha512-tDWLuYzdwr6r4nFHFPz8M29NZJ6Q0UhJmuqN8+nsWIWCXw29np/7xlmB5P3PC2XEwPbkr7Kf6FTzPV696Umr0g==}
     engines: {node: '>=12.16'}
 
   '@stylexjs/stylex@0.19.2':
@@ -10985,14 +10985,14 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stripe/react-stripe-js@6.8.1(@stripe/stripe-js@9.13.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@stripe/react-stripe-js@6.8.1(@stripe/stripe-js@10.5.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@stripe/stripe-js': 9.13.0
+      '@stripe/stripe-js': 10.5.1
       prop-types: 15.8.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@stripe/stripe-js@9.13.0': {}
+  '@stripe/stripe-js@10.5.1': {}
 
   '@stylexjs/stylex@0.19.2':
     dependencies:
