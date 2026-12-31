@@ -78,7 +78,7 @@ catalog:
   tailwindcss: ^4.3.3
   "@testing-library/jest-dom": ^7.0.1
   "@stripe/stripe-js": ^9.13.0
-  "@stripe/react-stripe-js": ^6.8.1
+  "@stripe/react-stripe-js": ^8.0.1
   "@cloudflare/vitest-pool-workers": ^0.23.0
 
 allowBuilds:
