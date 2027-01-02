@@ -20,14 +20,11 @@ export type PepperBinding = {
 export const pepperBinding = (pepper: string | PepperBinding): PepperBinding =>
   typeof pepper === 'string' ? { currentVersion: 'v1', secrets: { v1: pepper } } : pepper
 
-/** For a runtime that has a faster PBKDF2 than Web Crypto. */
+/** The slow part of a password: PBKDF2, without the pepper. For a faster one, or for a place that has the processor time. */
 export type DeriveBitsFn = (plain: string, salt: Uint8Array, iterations: number, hash: string, keyBytes: number) => Promise<ArrayBuffer>
 
-async function pbkdf2Derive(
-  plain: string,
-  salt: Uint8Array,
-  iterations: number,
-): Promise<ArrayBuffer> {
+/** What `hashPassword` and `verifyPassword` do unless you pass your own. Run it in the other place, and both places store the same. */
+export const deriveBits: DeriveBitsFn = async (plain, salt, iterations, hash, keyBytes) => {
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(plain),
@@ -36,9 +33,9 @@ async function pbkdf2Derive(
     ['deriveBits'],
   )
   return crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: salt as BufferSource, iterations, hash: ALGO },
+    { name: 'PBKDF2', salt: salt as BufferSource, iterations, hash },
     keyMaterial,
-    KEY_BYTES * 8,
+    keyBytes * 8,
   )
 }
 
@@ -65,7 +62,7 @@ export async function hashPassword(
   opts?: { deriveBits?: DeriveBitsFn },
 ): Promise<string> {
   const pepper = pepperBinding(given)
-  const derive = opts?.deriveBits ?? pbkdf2Derive
+  const derive = opts?.deriveBits ?? deriveBits
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES))
   const derived = await derive(plain, salt, ITERATIONS, ALGO, KEY_BYTES)
   const pepperSecret = pepper.secrets[pepper.currentVersion]
@@ -123,7 +120,7 @@ export async function verifyPassword(
   given: string | PepperBinding,
   opts?: { deriveBits?: DeriveBitsFn },
 ): Promise<boolean> {
-  const derive = opts?.deriveBits ?? pbkdf2Derive
+  const derive = opts?.deriveBits ?? deriveBits
   const pepper = pepperBinding(given)
   const parts = stored.split('$')
   const peppered = parts.length === 5 && parts[0] === SCHEME

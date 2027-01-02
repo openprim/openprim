@@ -458,6 +458,64 @@ The token works for this session only. Before there is a session, as on a sign-i
 ['https://app.example.com'])`. `verifyDoubleSubmit` compares a random token in a cookie with the one in a field. It needs `isSameOrigin`
 next to it and a cookie whose name starts with `__Host-`, because another subdomain can set a cookie for your domain.
 
+## Heavy work on a free Cloudflare account
+
+On the free plan a request to a Worker has 10 ms of processor time. Hashing one password takes about 70, and the visitor gets error 1102. A Durable
+Object has 30 seconds on the same plan. So run the few heavy tasks there, and everything else in your Worker as before:
+
+```ts
+import { deriveBits } from '@openprim/auth/engine-custom'
+import { heavyWork } from '@openprim/util/heavy'
+import { heavyObject } from '@openprim/util/heavy/cloudflare'
+
+const tasks = {
+  deriveKey: (input: Parameters<typeof deriveBits>) => deriveBits(...input),
+  report: (month: string) => drawReport(month),
+}
+
+export class HeavyWork extends heavyObject(tasks) {}
+
+export default {
+  async fetch(request, env) {
+    const heavy = heavyWork(tasks, { plan: env.CLOUDFLARE_PLAN, object: env.HEAVY_WORK })
+    const auth = createCustomAuth({ ...config, deriveBits: (...input) => heavy.run('deriveKey', input) })
+    // ...
+  },
+}
+```
+
+```jsonc
+// wrangler.jsonc
+{
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "CLOUDFLARE_PLAN": "free" }, // or "paid"
+  "durable_objects": { "bindings": [{ "name": "HEAVY_WORK", "class_name": "HeavyWork" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HeavyWork"] }]
+}
+```
+
+- **You write each task once.** With `free` it runs in the object, and with `paid` in the Worker. Any other value throws. Nothing else in your app
+  asks for the plan.
+- **You say what is heavy,** by making it a task. Measure with `wrangler tail --format json`, which gives the `cpuTime` of each request. Waiting for a
+  database costs none. What often does: hashing passwords, drawing a page, reading a large file or a long JSON, making a PDF.
+- **What goes in and comes out has to be able to travel:** plain data, bytes, a `Request`, a `Response`. No functions or open connections.
+- **Errors of a task arrive as they are,** with their `code` and `publicError`. When the object itself gives no answer, you get a `HeavyWorkError`: a 503
+  for the visitor, with a `reason`. The work never moves to the Worker by itself, because there it would only end in error 1102.
+- **A heavy task can use another one.** It then goes on in the same place.
+- **Each call is a request to a Durable Object.** The free plan has 100,000 of them a day. Up to 4 objects share the work when a lot comes at once.
+  With few visitors it is one, which stays warm.
+- `run(task, input, here)` takes a function that runs instead of the task where no other place is needed, for work that your request is in the middle of.
+
+A running Worker can't find out its plan. The script that deploys it can, with the same token:
+
+```ts
+import { askCloudflarePlan } from '@openprim/util/heavy'
+
+const plan = await askCloudflarePlan({ accountId, token }) // 'free' or 'paid'
+```
+
+It offers Cloudflare a broken script with a limit that only paid accounts can set. Both plans refuse it, each for its own reason, and nothing is stored. Deploy again after you change your plan.
+
 ## Budget of costly actions per request
 
 `@openprim/util/budget` caps how many costly actions (database connections, storage writes, mails, calls to

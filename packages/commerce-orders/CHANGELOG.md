@@ -1,5 +1,15 @@
 # @openprim/commerce-orders
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+- Updated dependencies [dbcd5b6]
+  - @openprim/util@0.9.0
+  - @openprim/db@0.6.0
+  - @openprim/billing@0.7.2
+
 ## 0.6.2
 
 ### Patch Changes

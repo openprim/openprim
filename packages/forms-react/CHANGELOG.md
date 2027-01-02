@@ -1,5 +1,20 @@
 # @openprim/forms-react
 
+## 0.3.0
+
+### Minor Changes
+
+- 5a1219c: `FormRenderer`, `SubmissionsTable` and `NotificationList` take the parts of your own UI library in `components`, such as `<FormRenderer components={{ TextField, Select, Button }} />`. What you leave out stays ours.
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+- Updated dependencies [213c211]
+- Updated dependencies [245f5df]
+  - @openprim/util@0.9.0
+  - @openprim/ui-primitives@0.5.0
+  - @openprim/forms@0.5.5
+
 ## 0.2.2
 
 ### Patch Changes

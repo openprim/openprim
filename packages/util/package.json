@@ -1,6 +1,6 @@
 {
   "name": "@openprim/util",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -13,6 +13,8 @@
     "hmac",
     "secure-tokens",
     "rate-limiting",
+    "cloudflare-workers",
+    "durable-objects",
     "health-check",
     "fetch",
     "ssrf",
@@ -173,6 +175,16 @@
       "types": "./dist/errors.d.ts",
       "import": "./dist/errors.js",
       "default": "./dist/errors.js"
+    },
+    "./heavy": {
+      "types": "./dist/heavy.d.ts",
+      "import": "./dist/heavy.js",
+      "default": "./dist/heavy.js"
+    },
+    "./heavy/cloudflare": {
+      "types": "./dist/adapters/heavy-cloudflare.d.ts",
+      "import": "./dist/adapters/heavy-cloudflare.js",
+      "default": "./dist/adapters/heavy-cloudflare.js"
     },
     "./calls": {
       "types": "./dist/calls.d.ts",

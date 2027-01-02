@@ -1,5 +1,12 @@
 # @openprim/jobs
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+
 ## 0.6.2
 
 ### Patch Changes

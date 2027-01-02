@@ -1,5 +1,12 @@
 # @openprim/inventory
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+
 ## 0.2.1
 
 ### Patch Changes

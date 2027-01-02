@@ -1,5 +1,12 @@
 # @openprim/invoicing
 
+## 0.3.4
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+
 ## 0.3.3
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @openprim/uploads-react
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+  - @openprim/util@0.9.0
+
 ## 0.2.2
 
 ### Patch Changes

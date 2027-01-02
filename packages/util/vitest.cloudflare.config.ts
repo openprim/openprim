@@ -32,7 +32,9 @@ async function outbound(request: Request): Promise<Response> {
 export default defineConfig({
   plugins: [
     cloudflareTest({
+      main: './tests/fixtures/heavy-worker.ts',
       miniflare: {
+        durableObjects: { HEAVY_WORK: { className: 'HeavyWork', useSQLite: true }, HEAVY_WORK_LOST: { className: 'LostWork', useSQLite: true } },
         compatibilityDate: '2026-08-19',
         compatibilityFlags: ['nodejs_compat'],
         outboundService: outbound,

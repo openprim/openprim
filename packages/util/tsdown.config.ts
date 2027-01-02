@@ -39,8 +39,11 @@ export default defineConfig({
       'src/budget.ts',
       'src/rate-limit.ts',
       'src/errors.ts',
+      'src/heavy.ts',
+      'src/adapters/heavy-cloudflare.ts',
       'src/react.ts',
     ],
+    neverBundle: ['cloudflare:workers'],
   }),
   // The HTML parser of src/template.ts ships inside dist. THIRD_PARTY_LICENSES.txt holds the licence of each package here.
   deps: { onlyBundle: ['parse5', 'entities'] },

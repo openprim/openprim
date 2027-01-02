@@ -1,5 +1,13 @@
 # @openprim/i18n-content
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+  - @openprim/i18n@0.2.9
+
 ## 0.3.1
 
 ### Patch Changes

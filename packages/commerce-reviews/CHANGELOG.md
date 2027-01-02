@@ -1,5 +1,12 @@
 # @openprim/commerce-reviews
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+
 ## 0.1.8
 
 ### Patch Changes

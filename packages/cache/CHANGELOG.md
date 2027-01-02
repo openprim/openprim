@@ -1,5 +1,12 @@
 # @openprim/cache
 
+## 0.4.4
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+  - @openprim/util@0.9.0
+
 ## 0.4.3
 
 ### Patch Changes

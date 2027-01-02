@@ -1,5 +1,13 @@
 # @openprim/i18n-translator
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [dbcd5b6]
+  - @openprim/db@0.6.0
+  - @openprim/i18n-content@0.3.2
+
 ## 0.3.0
 
 ### Minor Changes
