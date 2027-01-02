@@ -1966,6 +1966,12 @@
           "name": "health"
         },
         {
+          "name": "heavy"
+        },
+        {
+          "name": "heavy/cloudflare"
+        },
+        {
           "name": "http-cache-headers"
         },
         {

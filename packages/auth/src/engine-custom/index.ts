@@ -67,7 +67,7 @@ export function createCustomAuth<const R extends Roles, S extends Record<string,
 export { countStalePasswordHashes, InvalidEngineConfigError, isPasswordHasherError, PasswordHasherError } from './engine.js'
 export type { ListUsersOptions, PasswordHasher } from './engine.js'
 export type { ServiceKey, ServiceKeys } from './service-token.js'
-export { hashPassword, shouldUpgradeHash, verifyPassword } from './password.js'
+export { deriveBits, hashPassword, shouldUpgradeHash, verifyPassword } from './password.js'
 export type { DeriveBitsFn, PepperBinding } from './password.js'
 export { verifySession as verifyAccessToken } from './session.js'
 export type { AccessClaims } from './session.js'

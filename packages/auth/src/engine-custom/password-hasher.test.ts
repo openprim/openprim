@@ -248,7 +248,7 @@ describe('createCustomEngine with passwordHasher', () => {
       const portSentinel = await hasher.hash.mock.results[0]!.value
       expect(hasher.verify).toHaveBeenCalledExactlyOnceWith('guess', email === 'ported@example.com' ? portHash : portSentinel)
       expect(builtin.verifyPassword).toHaveBeenCalledExactlyOnceWith(
-        'guess', email === 'legacy@example.com' ? legacyHash : legacySentinel, pepper,
+        'guess', email === 'legacy@example.com' ? legacyHash : legacySentinel, pepper, { deriveBits: undefined },
       )
     }
     expect(await storedHash(db, 'legacy@example.com')).toBe(legacyHash)

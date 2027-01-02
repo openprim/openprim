@@ -19,9 +19,10 @@ function importsOf(file: URL, seen = new Set<string>()): string[] {
   return names.flatMap((name) => (name.startsWith('.') ? importsOf(new URL(name, file), seen) : [name]))
 }
 
-it('needs Node only in public-address/node', () => {
+it('needs modules of Node only where its README says so', () => {
   const needNode = Object.entries(exports).filter(([, target]) => importsOf(new URL(target.import, root)).some(isBuiltin)).map(([name]) => name)
-  expect(needNode).toEqual(['./public-address/node'])
+  // The last one needs one that Workers have as well, with `nodejs_compat`.
+  expect(needNode).toEqual(['./public-address/node', './heavy/cloudflare'])
 })
 
 it('never asks a proxy, which would look the name up itself', async () => {

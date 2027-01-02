@@ -20,7 +20,7 @@ import { afterRow } from '../after-row.js'
 import { parseRoles } from '../roles.js'
 import { hasD1Storage } from './d1-session-storage.js'
 import { changeUser, hasRole, type EndTokens } from './change-user.js'
-import { buildVerificationSentinel, hashPassword, pepperBinding, SCHEME, shouldUpgradeHash, verifyPassword, type PepperBinding } from './password.js'
+import { buildVerificationSentinel, hashPassword, pepperBinding, SCHEME, shouldUpgradeHash, verifyPassword, type DeriveBitsFn, type PepperBinding } from './password.js'
 import { renewalOf, rotateRefreshToken, SESSION_TTL_MS } from './refresh.js'
 import { issueRefreshToken, refreshTokenSession } from './refresh-token.js'
 import { serviceKeys, type ServiceKeys } from './service-token.js'
@@ -48,6 +48,11 @@ export type CustomEngineConfig<S extends Record<string, unknown> = typeof custom
    * `v1`. To change it: `{ currentVersion: 'v2', secrets: { v1: old, v2: next } }`.
    */
   pepper?: string | PepperBinding
+  /**
+   * Does the slow part of every password somewhere else, for example in a Durable Object on a free Cloudflare account. The pepper stays here.
+   * Passwords that are stored already go on working. An error of it ends the sign-in, and never lets anybody in.
+   */
+  deriveBits?: DeriveBitsFn
   /** Your own password hashing. With `pepper` beside it, passwords that the engine hashed move over at the next sign-in. */
   passwordHasher?: PasswordHasher
   /**
@@ -122,7 +127,8 @@ const REJECTED_PASSWORD: Readonly<PasswordVerification> = { ok: false, rehashNee
 /** The made-up hash of each hasher, so that an engine for every request does not make one for every request. */
 const sentinels = new WeakMap<PasswordHasher, string>()
 
-function createPasswords(port: PasswordHasher | undefined, pepper: PepperBinding | undefined): Passwords {
+function createPasswords(port: PasswordHasher | undefined, pepper: PepperBinding | undefined, deriveBits: DeriveBitsFn | undefined): Passwords {
+  const slow = { deriveBits }
   if (port) {
     const builtInPrefix = `${SCHEME}$`
     const hash = async (password: string): Promise<string> => {
@@ -165,10 +171,21 @@ function createPasswords(port: PasswordHasher | undefined, pepper: PepperBinding
       const sentinel = await getDummy()
       const legacyHash = pepper && stored?.startsWith(builtInPrefix) ? stored : undefined
       const portResult = await verifyPort(password, legacyHash === undefined && stored !== undefined ? stored : sentinel)
+      // A stored hash that nobody can read is a wrong password. A place that gives no answer is not.
+      let lost: { readonly error: unknown } | undefined
+      const watched = deriveBits && (async (...input: Parameters<DeriveBitsFn>) => {
+        try {
+          return await deriveBits(...input)
+        } catch (error) {
+          lost = { error }
+          throw error
+        }
+      })
       const legacyOk = pepper
-        ? await verifyPassword(password, legacyHash ?? buildVerificationSentinel(pepper.currentVersion), pepper)
+        ? await verifyPassword(password, legacyHash ?? buildVerificationSentinel(pepper.currentVersion), pepper, { deriveBits: watched })
           .catch(() => undefined)
         : false
+      if (lost) throw (lost as { readonly error: unknown }).error
 
       if (!portResult || legacyOk === undefined || stored === undefined) return REJECTED_PASSWORD
       if (legacyHash !== undefined) return { ok: legacyOk, rehashNeeded: legacyOk }
@@ -185,13 +202,13 @@ function createPasswords(port: PasswordHasher | undefined, pepper: PepperBinding
   }
   const binding = pepper!
   return {
-    hash: (password) => hashPassword(password, binding),
+    hash: (password) => hashPassword(password, binding, slow),
     async verify(password, stored) {
-      const ok = await verifyPassword(password, stored, binding)
+      const ok = await verifyPassword(password, stored, binding, slow)
       return { ok, rehashNeeded: false }
     },
     async dummyVerify(password) {
-      await verifyPassword(password, buildVerificationSentinel(binding.currentVersion), binding)
+      await verifyPassword(password, buildVerificationSentinel(binding.currentVersion), binding, slow)
     },
   }
 }
@@ -229,7 +246,7 @@ export function createCustomEngine<S extends Record<string, unknown> = typeof cu
   // asks which one it is.
   const db = config.db as TransactionalDatabase<S> | PostgresTransaction<S>
   const jwtSecrets = config.jwtSecrets
-  const passwords = createPasswords(port, pepper)
+  const passwords = createPasswords(port, pepper, config.deriveBits)
   const change = (userId: string, what: Omit<Parameters<typeof changeUser<S>>[3], 'endTokens'>) =>
     changeUser(db, tables, userId, { ...what, endTokens: config.endTokens })
 

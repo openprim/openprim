@@ -4,7 +4,7 @@ import { d1AssertPreviousChanges, type D1BatchItem, type D1Client, type Portable
 import { sha256 } from '@openprim/util/crypto'
 import { generateOpaqueToken } from '@openprim/util/tokens'
 import { sql, type SQL } from 'drizzle-orm'
-import { hashPassword, pepperBinding, type PepperBinding } from './engine-custom/password.js'
+import { hashPassword, pepperBinding, type DeriveBitsFn, type PepperBinding } from './engine-custom/password.js'
 import { authUsers } from './engine-custom/schema.js'
 import { sendMail, type MailSender } from './mail.js'
 import { createRoles, type Roles } from './roles.js'
@@ -94,6 +94,8 @@ export interface FirstAdminConfig<R extends Roles = Roles> {
   rateLimit: RateLimit
   /** The same as in `createCustomAuth`. */
   pepper: string | PepperBinding
+  /** The same as in `createCustomAuth`. */
+  deriveBits?: DeriveBitsFn
 }
 
 export interface FirstAdmin {
@@ -164,7 +166,7 @@ export function createFirstAdmin<const R extends Roles>(config: FirstAdminConfig
   async function ownerWrites(owner: FirstAdminClaim, password: string): Promise<readonly [SQL, SQL]> {
     const current = matching(owner)
     if (typeof password !== 'string' || password.length < 12 || password.length > 1024) throw new FirstAdminError('invalid')
-    const passwordHash = await hashPassword(password, pepper)
+    const passwordHash = await hashPassword(password, pepper, { deriveBits: config.deriveBits })
     return [
       sql`INSERT INTO ${authUsers} (id, email, password_hash, session_version, roles, status, created_at)
         SELECT c.owner_id, c.email, ${passwordHash}, 0, ${roles}, 'active', ${stamp}

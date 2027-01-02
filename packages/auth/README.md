@@ -495,6 +495,19 @@ await verifyPassword(password, stored, env.PASSWORD_PEPPER) // true or false
 `verifyPassword` also knows the hashes that `@openprim/util/password` stored in earlier versions. Whoever has one signs in as before, and
 `auth.signIn` stores a new one with the pepper.
 
+## Passwords on a free Cloudflare account
+
+Hashing a password takes more processor time than a request to a Worker has on the free plan. `deriveBits` does that part somewhere else, and
+everything else stays as it is, also the passwords that are stored already:
+
+```ts
+createCustomAuth({ ...config, deriveBits: (...input) => heavy.run('deriveKey', input) })
+```
+
+[`@openprim/util/heavy`](https://openprim.net/packages/util) gives you `heavy`, which runs it in a Durable Object on a free account and in the Worker on a paid one.
+The other place sees the password and its salt, and never the pepper. `createFirstAdmin`, `hashPassword` and `verifyPassword` take `deriveBits`, too.
+When the other place gives no answer, its error ends the sign-in.
+
 ## Custom password hashing
 
 Supply `passwordHasher` to `createCustomAuth` to use a host-managed password hasher.

@@ -12,7 +12,7 @@ const TARBALL_SMOKE_PACKAGES = new Set([
 ])
 
 // They import modules that only Cloudflare Workers have. Each has tests of its own in workerd.
-const ONLY_ON_WORKERS = new Set(['@openprim/sandbox/cloudflare'])
+const ONLY_ON_WORKERS = new Set(['@openprim/sandbox/cloudflare', '@openprim/util/heavy/cloudflare'])
 
 const REQUIRED_PUBLIC_EXPORTS = new Map([
   [

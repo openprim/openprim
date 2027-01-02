@@ -11,7 +11,7 @@ import type { EndSessionsOptions, SignInLimits } from '../types.js'
 import { createCustomEngine, InvalidEngineConfigError, countStalePasswordHashes } from './engine.js'
 import type { EndTokens } from './change-user.js'
 import { pushSchema } from './migrate.js'
-import { hashPassword } from './password.js'
+import { deriveBits, hashPassword, type DeriveBitsFn } from './password.js'
 import { authUsers, customAuthSchema, serviceTokens, userSessions } from './schema.js'
 import { rotateRefreshToken, GRACE_WINDOW_MS } from './refresh.js'
 import { signSession } from './session.js'
@@ -21,7 +21,7 @@ import { hashedEarlier } from './test-hash.js'
 const JWT_SECRET = 'engine-test-secret'
 const pepper = { currentVersion: 'v1', secrets: { v1: 'pepper-binding' } }
 
-async function setupEngine(limits?: SignInLimits) {
+async function setupEngine(limits?: SignInLimits & { deriveBits?: DeriveBitsFn }) {
   const db = pglite(customAuthSchema)
   await db.execute(CREATE_AUTH_USERS)
   await db.execute(CREATE_USER_SESSIONS)
@@ -188,6 +188,38 @@ describe('createCustomEngine', () => {
     expect(iterationsOf(spy.mock.calls[0])).toBe(realIter)
 
     spy.mockRestore()
+  })
+
+  it('does the slow part of every password in the place of the app, also for an address that nobody has', async () => {
+    const place = vi.fn(deriveBits)
+    const { engine } = await setupEngine({ deriveBits: place })
+    const here = vi.spyOn(crypto.subtle, 'deriveBits')
+    const { userId } = await engine.createUser({ email: 'real@example.com', password: 'correct-horse' })
+    await engine.signIn({ email: 'real@example.com', password: 'correct-horse' })
+    await expect(engine.signIn({ email: 'real@example.com', password: 'wrong' })).rejects.toMatchObject({ reason: 'bad_credentials' })
+    await expect(engine.signIn({ email: 'ghost@example.com', password: 'wrong' })).rejects.toMatchObject({ reason: 'bad_credentials' })
+    await engine.checkPassword(userId, 'correct-horse')
+    await engine.setPassword(userId, 'another-horse')
+    expect(place).toHaveBeenCalledTimes(6)
+    expect(here).toHaveBeenCalledTimes(6) // only what the place did itself
+    expect(new Set(place.mock.calls.map(([, , iterations]) => iterations)).size).toBe(1)
+    here.mockRestore()
+
+    place.mockRejectedValue(new Error('the place is away'))
+    await expect(engine.signIn({ email: 'real@example.com', password: 'another-horse' })).rejects.toThrow('the place is away')
+    await expect(engine.signIn({ email: 'ghost@example.com', password: 'wrong' })).rejects.toThrow('the place is away')
+  })
+
+  it('tells a place that gives no answer from a wrong password, also beside a hasher of the app', async () => {
+    const { db } = await setupEngine()
+    const engine = createCustomEngine({
+      db, jwtSecrets: [JWT_SECRET], pepper: 'pepper',
+      passwordHasher: { hash: async (password) => `own:${password}`, verify: async (password, stored) => ({ ok: stored === `own:${password}`, rehashNeeded: false }) },
+      deriveBits: () => Promise.reject(new Error('the place is away')),
+    })
+    await engine.createUser({ email: 'own@example.com', password: 'correct-horse' })
+    await expect(engine.signIn({ email: 'own@example.com', password: 'correct-horse' })).rejects.toThrow('the place is away')
+    await expect(engine.signIn({ email: 'ghost@example.com', password: 'wrong' })).rejects.toThrow('the place is away')
   })
 
   it('secaudit P2: consumed RT past grace bumps sv and revokes session', async () => {
