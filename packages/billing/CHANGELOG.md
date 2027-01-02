@@ -1,5 +1,13 @@
 # @openprim/billing
 
+## 0.7.2
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+  - @openprim/util@0.9.0
+  - @openprim/ledger@0.3.2
+
 ## 0.7.1
 
 ### Patch Changes

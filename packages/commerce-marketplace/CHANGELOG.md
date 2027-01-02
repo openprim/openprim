@@ -1,5 +1,18 @@
 # @openprim/commerce-marketplace
 
+## 0.3.4
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+- Updated dependencies [dbcd5b6]
+  - @openprim/util@0.9.0
+  - @openprim/db@0.6.0
+  - @openprim/commerce-fulfillment@0.5.4
+  - @openprim/commerce-orders@0.6.3
+  - @openprim/commerce-catalog@0.2.2
+  - @openprim/commerce-inventory@0.4.3
+
 ## 0.3.3
 
 ### Patch Changes

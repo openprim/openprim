@@ -1,5 +1,13 @@
 # @openprim/content-react
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+  - @openprim/util@0.9.0
+  - @openprim/content@0.6.3
+
 ## 0.4.2
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @openprim/auth
 
+## 0.9.0
+
+### Minor Changes
+
+- 5e8c4fb: `createCustomAuth` and `createFirstAdmin` take `deriveBits`, which does the slow part of every password somewhere else, for example in a Durable Object on a free Cloudflare account. `hashPassword` and `verifyPassword` already took it. `deriveBits` is exported, too, so that the other place can run the same. Passwords that are stored already go on working.
+
+### Patch Changes
+
+- fc55267: `/oidc-client` needs `openid-client` 6.9.1 instead of 6.8.8. If your app uses it, update both together: `npm install @openprim/auth openid-client@6.9.1`. Nothing changes in your code.
+- Updated dependencies [5e8c4fb]
+  - @openprim/util@0.9.0
+
 ## 0.8.2
 
 ### Patch Changes

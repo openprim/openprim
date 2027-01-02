@@ -1,5 +1,15 @@
 # @openprim/content
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [5e8c4fb]
+- Updated dependencies [dbcd5b6]
+  - @openprim/util@0.9.0
+  - @openprim/db@0.6.0
+  - @openprim/taxonomy@0.1.2
+
 ## 0.6.2
 
 ### Patch Changes
